@@ -36,7 +36,7 @@ function wavePartner(e){
     if(!inFrontOf(o,e)||!canAlly(o,e))continue;const d=Math.hypot(o.x-e.x,o.z-e.z);if(d<bd){bd=d;best=o;}}
   return best;
 }
-function startWave(e){e.emote={kind:'wave',t:0,id:Math.random()};
+function startWave(e){e.emote={kind:'wave',t:0,id:Math.random()};sfx('wave',e);
   // bots that can see it think about it straight away (a short reaction, not their usual slow rhythm)
   for(const o of chars)if(o.ai&&o!==e&&Math.hypot(o.x-e.x,o.z-e.z)<700)o.ai.dipCD=Math.min(o.ai.dipCD||9,.25+rnd()*.45);
 if(e===player)feed.unshift({t:3.5,text:keyText('YOU WAVE — an enemy who stands in front of you and presses {wave} becomes your ally'),color:'#ccd'});}
@@ -52,7 +52,7 @@ function formAlliance(init,resp){
   if(!team){team={id:Math.random(),color:resp.color,col:resp.col.slice()};resp.team=team;}
   for(const e of [init,resp]){e.team=team;e.color=team.color;e.col=team.col.slice();}
   feed.unshift({t:5,text:`⚑ ${init.name} + ${resp.name} — ALLIANCE`,color:team.color});
-  sfx('pickup',init);
+  sfx('ally',init);
   for(const e of [init,resp])for(let i=0;i<16;i++)addPart(e.x,e.y+40,e.z,(rnd()-.5)*160,rnd()*160,(rnd()-.5)*160,.7,team.col,3,'spark');
 }
 // called from updateChar each step, before the controls are used

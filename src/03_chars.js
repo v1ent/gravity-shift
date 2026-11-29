@@ -262,7 +262,7 @@ function updateChar(e,dt){
     if(!e.rl||e.rl.w!==e.weapon){e.rl={w:e.weapon,a0:e.ammo,n:Math.max(1,magOf(e)-e.ammo),dur:e.reload};sfx('reloadStart',e);}
     e.reload-=dt;
     // shells go in one at a time
-    if(e.weapon==='shotgun'){const p=clamp((1-e.reload/e.rl.dur-.12)/.8,0,1),k=Math.floor(p*e.rl.n+.12);const a=Math.min(magOf(e),e.rl.a0+k);if(a>e.ammo){e.ammo=a;sfx('reloadEnd',e);}}
+    if(e.weapon==='shotgun'){const p=clamp((1-e.reload/e.rl.dur-.12)/.8,0,1),k=Math.floor(p*e.rl.n+.12);const a=Math.min(magOf(e),e.rl.a0+k);if(a>e.ammo){e.ammo=a;if(a<magOf(e))sfx('shell',e);}}
     if(e.reload<=0){e.reload=0;e.ammo=magOf(e);sfx('reloadEnd',e);e.rl=null;}}
   else if(c.reload&&e.weapon!=='rocket'&&e.ammo<magOf(e))e.reload=reloadOf(e);
   if(c.reload&&e.weapon==='rocket'&&e.bigLauncher&&e.rockets<RMAG&&e.rreload<=0)e.rreload=RRELOAD;
@@ -271,9 +271,9 @@ function updateChar(e,dt){
     // the big launcher is loaded by hand, one rocket at a time; the small one just recharges
     if(e.bigLauncher){
       if(!e.rrl)e.rrl={a0:e.rockets,n:Math.max(1,RMAG-e.rockets),dur:e.rreload};
-      const p=clamp((1-e.rreload/e.rrl.dur-.1)/.8,0,1),k=Math.floor(p*e.rrl.n+.12);const a=Math.min(RMAG,e.rrl.a0+k);if(a>e.rockets){e.rockets=a;sfx('reload',e);}}
+      const p=clamp((1-e.rreload/e.rrl.dur-.1)/.8,0,1),k=Math.floor(p*e.rrl.n+.12);const a=Math.min(RMAG,e.rrl.a0+k);if(a>e.rockets){e.rockets=a;if(a<RMAG)sfx('rload',e);}}
     e.rreload-=dt;
-    if(e.rreload<=0){e.rreload=0;e.rockets=rMag(e);e.rrl=null;if(!e.bigLauncher)sfx('reload',e);}}
+    if(e.rreload<=0){e.rreload=0;e.rockets=rMag(e);e.rrl=null;sfx('rready',e);}}
   else{e.rrl=null;if(e.rockets<=0)e.rreload=e.bigLauncher?RRELOAD:RRELOAD_S;}
   // tumble spring
   if(e.tumbleHold>0)e.tumbleHold-=dt;
@@ -454,7 +454,7 @@ function updateChar(e,dt){
     if(e.hitX||e.hitZ){
       const d=cardOf(fw.x,fw.z);
       const ks=(world.rotCD<=0&&!world.rot&&!world.pendingRot)?kickableSide(e,d):null;
-      if(ks){world.pendingRot={key:dirKey(d[0],d[1]),kicker:e,stop:ks.stop};world.hitstop=.16;sfx('kick',e);world.shake=Math.max(world.shake,10);}
+      if(ks){world.pendingRot={key:dirKey(d[0],d[1]),kicker:e,stop:ks.stop};world.hitstop=.16;sfx('pkick',e);world.shake=Math.max(world.shake,10);}
       else sfx('land',e);
       hit=true;
     }
@@ -540,14 +540,14 @@ function updateChar(e,dt){
   if(ctrl&&canFire&&gameState!=='over'){
     if(c.fireClick)e.clickBuf=.12; // a click just before the gun is ready still counts
     // middle click: a rocket, whatever is in your hands
-    if(c.rocketClick&&e.rfireCD<=0){if(e.rockets>0&&e.rreload<=0)fireRocket(e);else sfx('empty',e);}
+    if(c.rocketClick&&e.rfireCD<=0){if(e.rockets>0&&e.rreload<=0)fireRocket(e);else sfx('rempty',e);}
     if(e.weapon==='rocket'){ // launcher selected: left click fires it
       if(e.clickBuf>0||c.fireClick){
         if(e.rockets>0&&e.rreload<=0){if(e.rfireCD<=0){e.clickBuf=0;fireRocket(e);e.lastShot=world.time;}}
         else if(!e.bigLauncher){ // the one-shot launcher is recharging: straight to the pistol and shoot
           e.weapon='pistol';e.ammo=e.stash.pistol;e.reload=0;e.recoil=.3;sfx('swap',e);
           if(e.ammo>0&&e.fireCD<=0){e.clickBuf=0;fireRifle(e);e.lastShot=world.time;}else if(e.ammo<=0)e.reload=RELOAD;}
-        else if(c.fireClick){e.clickBuf=0;sfx('empty',e);}}
+        else if(c.fireClick){e.clickBuf=0;sfx('rempty',e);}}
     }else{
     const pistol=e.weapon==='pistol',held=c.fire&&world.time-(e.lastShot||-9)>=FIRE_CD;
     const wants=pistol?(e.clickBuf>0||held):c.fire;
@@ -573,7 +573,7 @@ function startSlide(e){
   const yaw=yawOf(e.vx,e.vz);
   e.state='slide';e.st={t:0,yaw,hitSet:new Set()};e.bodyYaw=e.legYaw=yaw;e.h=SLIDE_H;e.crouch=false;
   const sp=Math.max(Math.hypot(e.vx,e.vz),RUN)*1.25;e.vx=Math.sin(yaw)*sp;e.vz=Math.cos(yaw)*sp;e.stam=Math.max(0,e.stam-.15);e.poseBlend=.5;
-  sfx('whoosh',e);
+  sfx('slide',e);
 }
 function endSlide(e){
   const yaw=e.st&&e.st.yaw!==undefined?e.st.yaw:e.bodyYaw;

@@ -99,7 +99,7 @@ function updateSpider(s,dt){
   const goal=tgt?s.hist[0].p:null; // (the oldest entry: about SPIDER_LAG ago)
   if(s.state==='windup'){ // crouched, about to spring at where you were
     s.windT-=dt;if(s.leapGoal){const f=vsub(s.leapGoal,s.p),ff=vsub(f,vscale(s.n,vdot(f,s.n)));if(vlen(ff)>1)s.dir=vnorm(ff);}
-    if(s.windT<=0){const d=vnorm(vsub(s.leapGoal,s.p));s.v=vadd(vscale(d,SPIDER_LEAP),V(0,90,0));s.p=vadd(s.p,vscale(s.n,4));s.state='leap';s.leapT=0;sfx('spider',s.p);}
+    if(s.windT<=0){const d=vnorm(vsub(s.leapGoal,s.p));s.v=vadd(vscale(d,SPIDER_LEAP),V(0,90,0));s.p=vadd(s.p,vscale(s.n,4));s.state='leap';s.leapT=0;sfx('sleap',s.p);}
     syncSpider(s);return;
   }
   if(s.state==='leap'){

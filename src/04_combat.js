@@ -107,14 +107,33 @@ function sfxSample(kind,at){
     case 'heal':{const bot=at&&at.by&&at.by!==player;return playS('medkit',at,{vol:bot?.38:.8,rate:bot?.84:1,range:bot?900:1300,jit:bot?.04:0});} // a bot's pickup: quieter, lower
     case 'panelStep':return playS('vortex_travel',at,{vol:me?.55:.6,range:900,jit:.08}); // feet onto a magenta panel
     // reloads: the recording plays as the reload starts; the clicks at the end (and per shotgun shell) are then left out
-    case 'reloadStart':{const w=at&&at.weapon==='rifle'?'ar':at&&at.weapon,ts=world.time-(at&&at.lastShot!==undefined?at.lastShot:-9); // (an automatic reload starts with the last shot: wait for it to ring out)
-      return playS(w+'_reload',at,{vol:me?.7:.8,range:900,jit:.03,delay:Math.max(0,(w==='shotgun'?.55:.35)-ts)});}
-    case 'reloadEnd':{const w=at&&at.weapon==='rifle'?'ar':at&&at.weapon;if(SNDG[w+'_reload'])return true;sfx('reload',at);return true;}
+    // pistol / rifle: the whole reload plays as it starts (an automatic reload starts with the last shot: wait for it to ring out);
+    // shotgun: a shell sound per shell, the pump at the end
+    case 'reloadStart':{const w=at&&at.weapon,ts=world.time-(at&&at.lastShot!==undefined?at.lastShot:-9);if(w==='shotgun')return true;
+      return playS(w==='rifle'?'ar_reload2':'pistol_reload2',at,{vol:me?.7:.8,range:900,jit:.03,delay:Math.max(0,.35-ts)});}
+    case 'shell':return playS('shotgun_shell',at,{vol:me?.6:.7,range:800,jit:.06});
+    case 'reloadEnd':{const w=at&&at.weapon;if(w==='shotgun')return playS('shotgun_reload',at,{vol:me?.7:.8,range:900,jit:.03});if(SNDG.pistol_reload2)return true;sfx('reload',at);return true;}
+    case 'empty':{const w=at&&at.weapon;return playS(w==='rifle'?'ar_empty':w==='shotgun'?'shotgun_empty':'pistol_empty',at,{vol:me?.6:.7,range:600});}
+    case 'rempty':return playS('rocket_empty',at,{vol:me?.55:.65,range:600});
+    case 'rload':return playS('rocket_load',at,{vol:me?.55:.65,range:800});      // a rocket going into the big launcher
+    case 'rready':return playS('rocket_ready',at,{vol:me?.6:.5,range:700,jit:0}); // the launcher is loaded again
+    case 'wave':return playS('alliance_wave',at,{vol:me?.6:.65,range:1100,jit:.03});
+    case 'ally':return playS('alliance_confirm',at,{vol:.75,range:1600,jit:0});
+    case 'pdown':return playS('panel_down',null,{vol:.75,jit:.04});
+    case 'kick':return playS('kick_hit',at,{vol:me?.8:.85,range:1000});
+    case 'thud':return playS('body_fall',at,{vol:me?.6:.75,range:1000});
+    case 'ignite':return playS('barrel_fire',at,{vol:.6,range:900,jit:.05});
+    case 'pickup':return playS('pick_up',at,{vol:at&&at.by&&at.by!==player?.4:.7,range:1000,jit:.03});
+    case 'slide':return playS('slide',at,{vol:me?.4:.5,range:800,jit:.06});
+    case 'whoosh':return playS('whoosh',at,{vol:me?.32:.4,range:700,jit:.12});
+    case 'spider':return playS('spider_walk',at,{vol:.5,range:900});
+    case 'sleap':case 'bite':return playS('spider_attack',at,{vol:.7,range:900});
+    case 'splat':return playS('spider_death',at,{vol:.7,range:1000});
     case 'rocket':return playS('launcher_shot',at,{vol:.9});
     case 'boom':return playS('launcher_impact',at,{vol:1,range:1800,jit:.1});
     case 'land':return playS('land',at,{vol:me?.55:.7,range:900});
     case 'crate':return playS('box_collide',at,{vol:.8,range:1000,jit:.15});
-    case 'boxkick':return playS('box_kick',at,{vol:.85});
+    case 'boxkick':return playS(SNDG.kick_box?'kick_box':'box_kick',at,{vol:.85});
     case 'jump':return playS('jump',at,{vol:me?.45:.55,range:900});
     case 'step':{const soft=at&&at.stepSoft;return playS(me?'footstep':'npc_footsteps',at,{vol:(me?.28:.75)*(soft?.55:1),rate:soft?.88:1,range:soft?450:650,jit:.12});} // walking: softer, slower; bots have their own steps
     case 'flyby':return playS('bullet_flyby',at,{vol:.75,range:400});
@@ -126,8 +145,10 @@ function sfxSample(kind,at){
   }
   return false;
 }
+// events with no synthesised version of their own fall back to a related one when their recording isn't loaded
+const SFX_FALLBACK={pkick:'kick',rload:'reload',rready:'reload',rempty:'empty',shell:'reload',slide:'whoosh',sleap:'spider',wave:'pickup',ally:'pickup'};
 function sfx(kind,at){
-  if(!AC)return;if(at&&!isFinite(at.x+at.y+at.z))at=null;if(sfxSample(kind,at))return;let vol=1; // (a sound with a broken position plays without one)
+  if(!AC)return;if(at&&!isFinite(at.x+at.y+at.z))at=null;if(sfxSample(kind,at))return;kind=SFX_FALLBACK[kind]||kind;let vol=1; // (a sound with a broken position plays without one)
   if(at&&player){const d=Math.hypot(at.x-player.x,at.y-player.y,at.z-player.z);vol=clamp(1-d/1300,.06,1);}
   const t=AC.currentTime,g=AC.createGain();g.connect(master);
   const noise=(dur,f,q,type)=>{const s=AC.createBufferSource();s.buffer=noiseBuf;const fl=AC.createBiquadFilter();fl.type=type||'bandpass';fl.frequency.value=f;fl.Q.value=q||1;s.connect(fl);fl.connect(g);s.start(t,Math.random()*.5,dur);};
@@ -574,7 +595,7 @@ function charProps(e){
     if(b.kind==='launcher'){
       if(e.state!=='down'){
         e.bigLauncher=true;e.rockets=RMAG;e.rreload=0;e.rrl=null;
-        b.dead=true;sfx('pickup',b);if(!b.dropped)world.lnQ.push(world.time+25);
+        b.dead=true;b.by=e;sfx('pickup',b);if(!b.dropped)world.lnQ.push(world.time+25);
         if(e===player)feed.unshift({t:3,text:'YOU PICKED UP THE BIG LAUNCHER — 3 ROCKETS',color:'#ff5a3c'});
         for(let i=0;i<14;i++)addPart(b.x,b.y+8,b.z,(rnd()-.5)*160,rnd()*200,(rnd()-.5)*160,.5,[1,.4,.2],3,'spark');
       }
@@ -583,7 +604,7 @@ function charProps(e){
         const had=e.hasRifle;
         if(!had){e.hasRifle=true;e.stash[e.weapon]=e.ammo;e.weapon='rifle';e.ammo=AR_MAG;e.reload=0;}
         else if(e.weapon==='rifle'){e.ammo=AR_MAG;e.reload=0;}else e.stash.rifle=AR_MAG;
-        b.dead=true;sfx('pickup',b);
+        b.dead=true;b.by=e;sfx('pickup',b);
         if(!b.dropped)world.arQ.push(world.time+40);
         if(e===player)feed.unshift({t:3,text:had?'RIFLE AMMO REFILLED':'YOU PICKED UP A RIFLE',color:'#7cf0ff'});
         for(let i=0;i<14;i++)addPart(b.x,b.y+8,b.z,(rnd()-.5)*160,rnd()*200,(rnd()-.5)*160,.5,[.5,.95,1],3,'spark');
@@ -593,7 +614,7 @@ function charProps(e){
         const had=e.hasShotgun;
         if(!had){e.hasShotgun=true;e.stash[e.weapon]=e.ammo;e.weapon='shotgun';e.ammo=SG_MAG;e.reload=0;}
         else if(e.weapon==='shotgun'){e.ammo=SG_MAG;e.reload=0;}else e.stash.shotgun=SG_MAG;
-        b.dead=true;sfx('pickup',b);
+        b.dead=true;b.by=e;sfx('pickup',b);
         if(!b.dropped)world.sgQ.push(world.time+30);
         if(e===player)feed.unshift({t:3,text:had?'SHOTGUN SHELLS REFILLED':'YOU PICKED UP A SHOTGUN',color:'#ff8a2a'});
         for(let i=0;i<14;i++)addPart(b.x,b.y+8,b.z,(rnd()-.5)*160,rnd()*200,(rnd()-.5)*160,.5,[1,.55,.15],3,'spark');
