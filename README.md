@@ -4,7 +4,7 @@
 
 A third-person arena shooter set on a neon construction site, where you can kick the floor out from under everyone. Hit one of the magenta gravity panels and the whole arena turns 90° — that wall becomes the floor, and every other fighter, crate, barrel and rocket falls. You land on your feet.
 
-**Play in the browser:** _itch.io link coming soon_
+**Play in the browser:** [va1ent.itch.io/gravity-shift](https://va1ent.itch.io/gravity-shift)
 
 ## Controls
 
