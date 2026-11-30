@@ -84,7 +84,11 @@ Code: MIT — see [LICENSE](LICENSE).
 
 The character model (`src/08_model_data.js`, converted from a Mixamo-rigged GLB) and the animation clips (`src/08_anim_data.js`) come from Adobe Mixamo and are used under Mixamo's terms. They are **not** covered by the MIT license and may not be redistributed on their own.
 
-The sound effects and music (`src/04e_sound_data.js`) are **not** covered by the MIT license either. They include:
+The sound effects and music (`src/04e_sound_data.js`) are **not** covered by the MIT license either. They include [Pixabay](https://pixabay.com/) sound effects, used under the [Pixabay Content License](https://pixabay.com/service/license-summary/) (they may not be redistributed on their own), and sounds generated with [ElevenLabs](https://elevenlabs.io/).
 
-- [Pixabay](https://pixabay.com/) sound effects, used under the [Pixabay Content License](https://pixabay.com/service/license-summary/) (they may not be redistributed on their own) — thank you, Pixabay, and the creators who share their sounds there!
-- sounds generated with [ElevenLabs](https://elevenlabs.io/) (elevenlabs.io)
+## Special thanks
+
+- to **Kiddos** for the sound design and music
+- to [Pixabay](https://pixabay.com/) and the creators: squarebun, freesound_community, universfield, senhor_a, strachszydło, soundreality, virtual_vibes
+- to **ElevenLabs** for additional generated sounds
+- to **Adobe Mixamo** for the character model and animations
