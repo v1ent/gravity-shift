@@ -298,7 +298,7 @@ function render(){
   }
   pickupGlows(add);
   drawParticles(alpha,false);drawParticles(add,true);drawHardFX();
-  if(gameState==='menu')hctx.clearRect(0,0,W,H);else drawHUD();
+  if(gameState==='menu'||window.__noHud)hctx.clearRect(0,0,W,H);else drawHUD(); // (__noHud: clean store screenshots)
   drawFPS(hctx);
 }
 // a crosshair per weapon, in that weapon's colour, so you can tell at a glance what's in your hands
