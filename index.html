@@ -4817,8 +4817,8 @@ function drawHUD(){
      const g=c.createRadialGradient(cx,cy,r0,cx,cy,r1);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,`rgba(0,0,6,${.62*world.bowDim})`);
      c.fillStyle=g;c.fillRect(0,0,W,H);}}
   // demo banner
-  if(world.demo){c.font='bold 13px "Courier New",monospace';c.textAlign='center';c.fillStyle='rgba(5,6,14,.65)';c.fillRect(W/2-300,52,600,24);
-    c.fillStyle=p.color;c.fillText(`DEMO · following ${p.name} · A / D or click to switch · ESC for the menu`,W/2,69);
+  if(world.demo){c.font='bold 13px "Courier New",monospace';c.textAlign='center';if(!window.__shot){c.fillStyle='rgba(5,6,14,.65)';c.fillRect(W/2-300,52,600,24);
+    c.fillStyle=p.color;c.fillText(`DEMO · following ${p.name} · A / D or click to switch · ESC for the menu`,W/2,69);}
     if(gameState==='over'){world.demoT=(world.demoT||0)+frameDt;if(world.demoT>7)newMatch((SETTINGS.seed||'').trim()||undefined,{demo:true});}}
   // cover
   if(p.alive&&gameState==='play'&&!world.demo&&p.state==='normal'){
@@ -4836,7 +4836,7 @@ function drawHUD(){
       if(w){c.fillStyle=w.color;c.globalAlpha=.65+.35*Math.sin(world.time*6);c.fillText(inFrontOf(w,p)?`[${bindName('wave')}] ACCEPT ${w.name}'S ALLIANCE`:`⚑ ${w.name} OFFERS AN ALLIANCE — stand in front of them and press ${bindName('wave')}`,W/2,H/2+96);c.globalAlpha=1;}}
   }
   if(TUT.on)tutHUD(c);
-  if(paused){c.fillStyle='rgba(0,0,0,.55)';c.fillRect(0,0,W,H);}
+  if(paused&&!window.__shot){c.fillStyle='rgba(0,0,0,.55)';c.fillRect(0,0,W,H);} // (__shot: clean frames for store screenshots)
   if(gameState==='over'&&winner){c.fillStyle='rgba(0,0,0,.6)';c.fillRect(0,0,W,H);c.font='bold 40px "Courier New",monospace';c.fillStyle=winner.color;c.fillText(!world.demo&&(winner===p||allied(winner,p))?(TUT.on?'YOU WIN':winner.team?'YOUR TEAM WINS THE ARENA':'YOU WIN THE ARENA'):`${winner.team?'TEAM '+sideName(winner):winner.name} WINS`,W/2,H/2-10);if(winner.team){c.font='15px "Courier New",monospace';c.fillText(sideName(winner).split('+').join('  ·  '),W/2,H/2+50);}c.font='16px "Courier New",monospace';c.fillStyle='#ccd';}
   if(world.flash>0){c.fillStyle=`rgba(255,63,164,${world.flash*.3})`;c.fillRect(0,0,W,H);}
 }
