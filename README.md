@@ -2,7 +2,7 @@
 
 **Entry for [GitHub Game Off 2026](https://itch.io/jam/game-off-2026) — theme: SHIFT**
 
-A third-person arena shooter set on a neon construction site, where you can kick the floor out from under everyone. Hit one of the magenta gravity panels and the whole arena turns 90° — that wall becomes the floor, and every other fighter, crate, barrel and rocket falls. You land on your feet.
+A third-person arena shooter set on a neon construction site, where you can kick the floor out from under everyone. Hit one of the magenta gravity panels and the whole arena turns 90° — that wall becomes the floor, and every other fighter, crate, barrel and rocket falls.
 
 **Play in the browser:** [va1ent.itch.io/gravity-shift](https://va1ent.itch.io/gravity-shift)
 
@@ -10,9 +10,9 @@ A third-person arena shooter set on a neon construction site, where you can kick
 
 | Input | Action |
 | --- | --- |
-| Mouse | Look / aim (click to capture the mouse) |
+| Mouse | Look / aim |
 | W A S D | Walk · double-tap a direction to dive-roll that way (costs stamina) |
-| Shift | Sprint · vaults low walls and boxes, climbs onto long ones · you can shoot on the run |
+| Shift | Sprint · vaults low walls and boxes, climbs onto long ones |
 | Space | Jump · from a sprint it's a hands-first dive · hold to reach for ledges |
 | C (hold) | Crouch · Shift + C = slide (slide into someone to kick them) |
 | C at low cover | Take cover behind a low wall or box · hold right mouse to rise and shoot |
@@ -28,17 +28,17 @@ Gamepad: left stick move (click = sprint), right stick look (click = dodge), LT 
 
 ## Features
 
-- **Turn the whole arena.** Kick a magenta gravity panel on a wall and the arena rotates 90°: that wall becomes the floor, and every fighter, crate, barrel and rocket falls with it
+- **Turn the whole arena.** Step on to the magenta gravity panel on a wall and the arena rotates 90°: that wall becomes the floor, and every fighter, crate, barrel and rocket falls with it
 - **Shoot out the grid.** Enough damage to a gravity panel knocks all of them offline for 30 seconds, with a countdown on the panels
-- **Parkour combat:** sprint, vault, slide-kick, ledge grabs and climbs, dive-rolls (fire while diving sideways), cover behind low walls, rocket jumps
+- **Parkour combat:** sprint, vault, slide-kick, ledge grabs and climbs, dive-rolls, cover behind low walls, rocket jumps
 - **Five weapons:** pistol, automatic rifle, shotgun, a wrist rocket launcher always at hand, and a big three-rocket launcher found in the arena — plus kicks
-- **Alliances mid-match:** wave, bow, and fight as a team until the round ends; bots make alliances too and gang up on whoever is winning
+- **Alliances mid-match:** wave, and fight as a team until the round ends; bots make alliances too and gang up on whoever is winning
 - **Bots** (0–7) at four skill levels with a view cone and reaction times; they take cover, use the panels and pick up weapons and medkits
 - **Four hand-picked arenas** and seeded generated ones — share a seed to replay the same layout
-- **Kill-streak announcements** from TRIPLE KILL upwards, crossed out when someone ends the streak
+- **Kill-streak announcements**
 - **Wall-crawling spiders** that ignore gravity turns
 - **A six-room tutorial:** advanced traversal, target practice, rocket jumping, arena shift, alliances and a first fight
-- **Options:** five fighter styles (neon lines, solid, shiny, ink, ink gloss), five explosion styles, game speed, remappable keys and gamepad buttons, aim assist
+- **Options:**  game speed, remappable keys and gamepad buttons, aim assist
 - **No engine:** a custom WebGL renderer in one self-contained HTML file, with motion-capture animation and recorded sound effects and music
 
 ## Building
