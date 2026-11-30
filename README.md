@@ -63,7 +63,7 @@ Then open `index.html` in a browser. The build also produces `viewer.html`, a mo
 | `src/04a_spider_model.js` · `src/04b_spiders.js` | Spiders |
 | `src/04c_rigid.js` | Rigid-body physics for boxes and barrels |
 | `src/04d_alliance.js` | Alliances and team scoring |
-| `src/04e_sound_data.js` | Sound effects and music (compressed; not MIT, see below) |
+| `src/04e_sound_data.js` | Sound effects and music (compressed; not MIT — see Credits under License) |
 | `src/04f_hardfx.js` | Explosion styles |
 | `src/05_ai.js` | Bots |
 | `src/06_game.js` | Game loop, input, camera, HUD |
@@ -84,4 +84,8 @@ Code: MIT — see [LICENSE](LICENSE).
 
 The character model (`src/08_model_data.js`, converted from a Mixamo-rigged GLB) and the animation clips (`src/08_anim_data.js`) come from Adobe Mixamo and are used under Mixamo's terms. They are **not** covered by the MIT license and may not be redistributed on their own.
 
-The sound effects and music (`src/04e_sound_data.js`) are **not** covered by the MIT license either.
+The sound effects and music (`src/04e_sound_data.js`) are **not** covered by the MIT license either. They come from three sources:
+
+- recorded and edited by the author and a coworker for this game
+- [Pixabay](https://pixabay.com/) sound effects, used under the [Pixabay Content License](https://pixabay.com/service/license-summary/) (they may not be redistributed on their own)
+- sounds generated with [ElevenLabs](https://elevenlabs.io/) (elevenlabs.io)
