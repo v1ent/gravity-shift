@@ -505,7 +505,7 @@ function seedNumber(label){
   let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return h;
 }
 // the menu's four arenas: their seeds stay hidden, and when one ends you choose: same arena / random / main menu
-const FIXED_ARENAS=['57426','5967','0003','0004'];
+const FIXED_ARENAS=['82532','50552','0003','0004'];
 function newMatch(seed,opt){
   opt=opt||{};world.demo=!!opt.demo;world.demoT=0;world.fragLimit=world.demo?10:(SETTINGS.frags||FRAG_LIMIT);
   TUT.on=false;drones=[];

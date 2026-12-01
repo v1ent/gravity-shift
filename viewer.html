@@ -174,8 +174,8 @@ body.nocur,body.nocur canvas{cursor:none!important}
 </div>
 <div class="page" id="pgGame">
 <div class="ptitle">GAME</div>
-<button class="mi arena" data-seed="57426">ARENA 1</button>
-<button class="mi arena" data-seed="5967">ARENA 2</button>
+<button class="mi arena" data-seed="82532">ARENA 1</button>
+<button class="mi arena" data-seed="50552">ARENA 2</button>
 <button class="mi arena" data-seed="0003">ARENA 3</button>
 <button class="mi arena" data-seed="0004">ARENA 4</button>
 <div class="rndrow"><button class="mi" id="go">RANDOM ARENA</button><input id="seedRnd" maxlength="40" title="arena seed — type a number or a word"><button class="opt" id="reroll" title="new random seed">⟳</button></div>
@@ -4941,7 +4941,7 @@ function seedNumber(label){
   let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return h;
 }
 // the menu's four arenas: their seeds stay hidden, and when one ends you choose: same arena / random / main menu
-const FIXED_ARENAS=['57426','5967','0003','0004'];
+const FIXED_ARENAS=['82532','50552','0003','0004'];
 function newMatch(seed,opt){
   opt=opt||{};world.demo=!!opt.demo;world.demoT=0;world.fragLimit=world.demo?10:(SETTINGS.frags||FRAG_LIMIT);
   TUT.on=false;drones=[];
