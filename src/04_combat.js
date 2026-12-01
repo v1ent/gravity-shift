@@ -124,7 +124,7 @@ function sfxSample(kind,at){
     case 'rready':return playS('rocket_ready',at,{vol:me?.6:.5,range:700,jit:0}); // the launcher is loaded again
     case 'wave':return playS('alliance_wave',at,{vol:me?.6:.65,range:1100,jit:.03});
     case 'ally':return playS('alliance_confirm',at,{vol:.75,range:1600,jit:0});
-    case 'pdown':return playS('panel_down',null,{vol:.75,jit:.04});
+    case 'pdown':return playS('panel_down',null,{vol:1,jit:.04}); // (the recordings are compressed to sit as loud as the gunfire)
     case 'kick':return playS('kick_hit',at,{vol:me?.8:.85,range:1000});
     case 'thud':return playS('body_fall',at,{vol:me?.6:.75,range:1000});
     case 'ignite':return playS('barrel_fire',at,{vol:.6,range:900,jit:.05});
