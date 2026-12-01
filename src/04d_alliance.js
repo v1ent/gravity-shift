@@ -49,7 +49,7 @@ function startBow(init,resp){
 function formAlliance(init,resp){
   // the one who waved first joins the other (or, if it already leads a team, the other joins it)
   let team=resp.team||init.team;
-  if(!team){team={id:Math.random(),color:resp.color,col:resp.col.slice()};resp.team=team;}
+  if(!team){team={id:Math.random(),color:resp.color,col:resp.col.slice(),leader:resp};resp.team=team;} // the leader: the one asked first, whose colour the team keeps
   for(const e of [init,resp]){e.team=team;e.color=team.color;e.col=team.col.slice();ST(e).allies++;}
   feed.unshift({t:5,text:`⚑ ${init.name} + ${resp.name} — ALLIANCE`,color:team.color});
   sfx('ally',init);

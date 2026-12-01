@@ -3883,7 +3883,7 @@ function startBow(init,resp){
 function formAlliance(init,resp){
   // the one who waved first joins the other (or, if it already leads a team, the other joins it)
   let team=resp.team||init.team;
-  if(!team){team={id:Math.random(),color:resp.color,col:resp.col.slice()};resp.team=team;}
+  if(!team){team={id:Math.random(),color:resp.color,col:resp.col.slice(),leader:resp};resp.team=team;} // the leader: the one asked first, whose colour the team keeps
   for(const e of [init,resp]){e.team=team;e.color=team.color;e.col=team.col.slice();ST(e).allies++;}
   feed.unshift({t:5,text:`⚑ ${init.name} + ${resp.name} — ALLIANCE`,color:team.color});
   sfx('ally',init);
@@ -5356,7 +5356,7 @@ function showEndStats(){
   const AW=[['GRAVITY MASTER',c=>st(c).turns,n=>`${n} arena turn${n>1?'s':''}`],['DEMOLITION',c=>st(c).rocketKills,n=>`${n} rocket kill${n>1?'s':''}`],
     ['HEADHUNTER',c=>st(c).heads,n=>`${n} headshot kill${n>1?'s':''}`],['GRID BREAKER',c=>st(c).grid,n=>`shot out the grid ${n>1?n+' times':'once'}`],
     ['BRAWLER',c=>st(c).kicks,n=>`${n} kick${n>1?'s':''} landed`],['STUNT DOUBLE',c=>st(c).diveKills,n=>`${n} kill${n>1?'s':''} mid-dive`],
-    ['DIPLOMAT',c=>st(c).allies,n=>`${n} alliance${n>1?'s':''}`],['MOST WANTED',c=>c.deaths,n=>`killed ${n} time${n>1?'s':''}`],
+    ['DIPLOMAT',c=>c.team&&c.team.leader===c?all.filter(o=>o.team===c.team).length:0,n=>`leads a team of ${n}`], // the leader of the biggest team['MOST WANTED',c=>c.deaths,n=>`killed ${n} time${n>1?'s':''}`],
     ['SURVIVOR',c=>c.kills>0?100-c.deaths:0,n=>`${100-n} death${100-n===1?'':'s'}`]];
   const got=[],used=new Set();
   for(const pass of [0,1])for(const [t,f,txt] of AW){if(got.length>=4||got.some(g=>g.t===t))continue;
