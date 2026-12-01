@@ -60,12 +60,12 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
 #cardBtns button.primary:hover{background:#ff3fa4;box-shadow:0 0 16px #ff3fa4}
 #endopts{position:fixed;left:50%;top:calc(50% + 50px);transform:translateX(-50%);display:none;flex-direction:column;gap:8px;z-index:3;min-width:300px}
 #endopts.stats{top:calc(8% + 64px);max-height:calc(92% - 70px);overflow:auto}
-#endstats{display:none;font:13px "Courier New",monospace;color:#ccd;background:#05060ccc;border:1px solid #29f0ff33;padding:10px 14px;margin-bottom:6px}
-#endstats table{border-collapse:collapse;width:100%}#endstats th{font-weight:normal;color:#7c86a0;font-size:11px;letter-spacing:1px;padding:2px 8px;text-align:right}
+#endstats{display:none;font:13px "Courier New",monospace;color:#dfe6ee;background:#05060ccc;border:1px solid #29f0ff33;padding:10px 14px;margin-bottom:6px}
+#endstats table{border-collapse:collapse;width:100%}#endstats th{font-weight:normal;color:#8fa4ad;font-size:11px;letter-spacing:1px;padding:2px 8px;text-align:right}
 #endstats th:first-child,#endstats td:first-child{text-align:left}#endstats td{padding:3px 8px;text-align:right;white-space:nowrap}
-#endstats tr.me td{background:#29f0ff18}#endstats .hd{color:#7c86a0;font-size:11px;letter-spacing:2px;margin:10px 0 4px}
-#endstats .aw{display:flex;flex-wrap:wrap;gap:6px}#endstats .aw div{border:1px solid #ffffff22;padding:4px 8px;font-size:12px}#endstats .aw b{color:#ffd23a;display:block;font-size:11px;letter-spacing:1px}
-#endstats .best{color:#3dff7a;margin-top:6px}
+#endstats tr.me td{background:#29f0ff18;color:#29f0ff}#endstats .hd{color:#8fa4ad;font-size:11px;letter-spacing:2px;margin:10px 0 4px}
+#endstats .aw{display:flex;flex-wrap:wrap;gap:6px}#endstats .aw div{border:1px solid #29f0ff33;padding:4px 8px;font-size:12px}#endstats .aw b{color:#29f0ff;display:block;font-size:11px;letter-spacing:1px}
+#endstats .best{color:#29f0ff;margin-top:6px}
 #endopts button{font:bold 15px "Courier New",monospace;letter-spacing:2px;color:#e8ecf2;background:#0a0d1acc;border:1px solid #29f0ff55;padding:10px 18px;cursor:pointer;display:flex;justify-content:space-between;gap:20px}
 #endopts button:hover,#endopts button.pf{background:#29f0ff;color:#05060c}#endopts small{opacity:.6}
 #pause{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:3}
@@ -4859,7 +4859,7 @@ function drawHUD(){
   }
   if(TUT.on)tutHUD(c);
   if(paused&&!window.__shot){c.fillStyle='rgba(0,0,0,.55)';c.fillRect(0,0,W,H);} // (__shot: clean frames for store screenshots)
-  if(gameState==='over'&&winner){c.fillStyle='rgba(0,0,0,.6)';c.fillRect(0,0,W,H);c.font='bold 40px "Courier New",monospace';c.fillStyle=winner.color;c.fillText(!world.demo&&(winner===p||allied(winner,p))?(TUT.on?'YOU WIN':winner.team?'YOUR TEAM WINS THE ARENA':'YOU WIN THE ARENA'):`${winner.team?'TEAM '+sideName(winner):winner.name} WINS`,W/2,endOptsOn()?H*.08+30:H/2-10);if(winner.team){c.font='15px "Courier New",monospace';c.fillText(sideName(winner).split('+').join('  ·  '),W/2,endOptsOn()?H*.08+52:H/2+50);}c.font='16px "Courier New",monospace';c.fillStyle='#ccd';}
+  if(gameState==='over'&&winner){c.fillStyle='rgba(0,0,0,.6)';c.fillRect(0,0,W,H);c.font='bold 40px "Courier New",monospace';c.fillStyle=endOptsOn()?'#29f0ff':winner.color;c.fillText(!world.demo&&(winner===p||allied(winner,p))?(TUT.on?'YOU WIN':winner.team?'YOUR TEAM WINS THE ARENA':'YOU WIN THE ARENA'):`${winner.team?'TEAM '+sideName(winner):winner.name} WINS`,W/2,endOptsOn()?H*.08+30:H/2-10);if(winner.team){c.font='15px "Courier New",monospace';c.fillText(sideName(winner).split('+').join('  ·  '),W/2,endOptsOn()?H*.08+52:H/2+50);}c.font='16px "Courier New",monospace';c.fillStyle='#ccd';}
   if(world.flash>0){c.fillStyle=`rgba(255,63,164,${world.flash*.3})`;c.fillRect(0,0,W,H);}
 }
 
@@ -5308,7 +5308,7 @@ function showEndStats(){
   const rows=all.slice().sort((a,b)=>b.kills-a.kills||a.deaths-b.deaths);
   const kd=c=>c.deaths?(c.kills/c.deaths).toFixed(1):c.kills?'∞':'0.0';
   let h='<table><tr><th>FIGHTER</th><th>FRAGS</th><th>DEATHS</th><th>K/D</th><th>BEST STREAK</th><th>TURNS</th><th>TURN KILLS</th><th>GRID</th></tr>';
-  for(const c of rows){const s=st(c);h+=`<tr class="${c===player?'me':''}"><td style="color:${c.color}">${esc(c.name)}</td><td>${c.kills}</td><td>${c.deaths}</td><td>${kd(c)}</td><td>${s.best}</td><td>${s.turns}</td><td>${s.turnKills}</td><td>${s.grid}</td></tr>`;}
+  for(const c of rows){const s=st(c);h+=`<tr class="${c===player?'me':''}"><td>${esc(c.name)}</td><td>${c.kills}</td><td>${c.deaths}</td><td>${kd(c)}</td><td>${s.best}</td><td>${s.turns}</td><td>${s.turnKills}</td><td>${s.grid}</td></tr>`;}
   h+='</table>';
   // the player's style kills (only the ones that happened)
   if(player&&player.stats){const s=player.stats,bits=[[s.heads,'headshot kill'],[s.rocketKills,'rocket kill'],[s.directs,'rocket direct hit'],[s.kicks,'kick landed','kicks landed'],[s.diveKills,'kill while diving','kills while diving'],[s.coverKills,'kill from cover','kills from cover'],[s.barrelKills,'barrel kill'],[s.gibKills,'fighter blown to pieces','fighters blown to pieces']]
@@ -5325,7 +5325,7 @@ function showEndStats(){
     const best=all.slice().sort((a,b)=>f(b)-f(a))[0];if(!best||f(best)<=0)continue;
     if(all.filter(c=>f(c)===f(best)).length>1&&t!=='SURVIVOR'&&t!=='MOST WANTED')continue; // ties: no award
     if(pass===0&&used.has(best))continue;used.add(best);got.push({t,c:best,v:txt(f(best))});}
-  if(got.length)h+='<div class="hd">AWARDS</div><div class="aw">'+got.map(g=>`<div><b>${g.t}</b><span style="color:${g.c.color}">${esc(g.c.name)}</span> · ${g.v}</div>`).join('')+'</div>';
+  if(got.length)h+='<div class="hd">AWARDS</div><div class="aw">'+got.map(g=>`<div><b>${g.t}</b><span style="color:#fff">${esc(g.c.name)}</span> · ${g.v}</div>`).join('')+'</div>';
   // personal bests, kept in this browser
   if(player&&player.stats){let B={};try{B=JSON.parse(localStorage.getItem('gravityShiftBests')||'{}')||{};}catch(e){}
     const s=player.stats,now={frags:player.kills,streak:s.best,turns:s.turns,turnKills:s.turnKills},names={frags:'frags',streak:'kill streak',turns:'arena turns',turnKills:'turn kills'},nb=[];

@@ -303,7 +303,7 @@ function showEndStats(){
   const rows=all.slice().sort((a,b)=>b.kills-a.kills||a.deaths-b.deaths);
   const kd=c=>c.deaths?(c.kills/c.deaths).toFixed(1):c.kills?'∞':'0.0';
   let h='<table><tr><th>FIGHTER</th><th>FRAGS</th><th>DEATHS</th><th>K/D</th><th>BEST STREAK</th><th>TURNS</th><th>TURN KILLS</th><th>GRID</th></tr>';
-  for(const c of rows){const s=st(c);h+=`<tr class="${c===player?'me':''}"><td style="color:${c.color}">${esc(c.name)}</td><td>${c.kills}</td><td>${c.deaths}</td><td>${kd(c)}</td><td>${s.best}</td><td>${s.turns}</td><td>${s.turnKills}</td><td>${s.grid}</td></tr>`;}
+  for(const c of rows){const s=st(c);h+=`<tr class="${c===player?'me':''}"><td>${esc(c.name)}</td><td>${c.kills}</td><td>${c.deaths}</td><td>${kd(c)}</td><td>${s.best}</td><td>${s.turns}</td><td>${s.turnKills}</td><td>${s.grid}</td></tr>`;}
   h+='</table>';
   // the player's style kills (only the ones that happened)
   if(player&&player.stats){const s=player.stats,bits=[[s.heads,'headshot kill'],[s.rocketKills,'rocket kill'],[s.directs,'rocket direct hit'],[s.kicks,'kick landed','kicks landed'],[s.diveKills,'kill while diving','kills while diving'],[s.coverKills,'kill from cover','kills from cover'],[s.barrelKills,'barrel kill'],[s.gibKills,'fighter blown to pieces','fighters blown to pieces']]
@@ -320,7 +320,7 @@ function showEndStats(){
     const best=all.slice().sort((a,b)=>f(b)-f(a))[0];if(!best||f(best)<=0)continue;
     if(all.filter(c=>f(c)===f(best)).length>1&&t!=='SURVIVOR'&&t!=='MOST WANTED')continue; // ties: no award
     if(pass===0&&used.has(best))continue;used.add(best);got.push({t,c:best,v:txt(f(best))});}
-  if(got.length)h+='<div class="hd">AWARDS</div><div class="aw">'+got.map(g=>`<div><b>${g.t}</b><span style="color:${g.c.color}">${esc(g.c.name)}</span> · ${g.v}</div>`).join('')+'</div>';
+  if(got.length)h+='<div class="hd">AWARDS</div><div class="aw">'+got.map(g=>`<div><b>${g.t}</b><span style="color:#fff">${esc(g.c.name)}</span> · ${g.v}</div>`).join('')+'</div>';
   // personal bests, kept in this browser
   if(player&&player.stats){let B={};try{B=JSON.parse(localStorage.getItem('gravityShiftBests')||'{}')||{};}catch(e){}
     const s=player.stats,now={frags:player.kills,streak:s.best,turns:s.turns,turnKills:s.turnKills},names={frags:'frags',streak:'kill streak',turns:'arena turns',turnKills:'turn kills'},nb=[];
