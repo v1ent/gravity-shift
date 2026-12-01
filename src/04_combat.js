@@ -105,7 +105,12 @@ function sfxSample(kind,at){
     case 'rifle':return playS(me?'ar_player_shot':'ar_npc_shot',at,{vol:me?.7:.85,jit:.05});        // automatic rifle: yours / a bot's
     case 'shotgun':return playS(me?'shotgun_player_shot':'shotgun_npc_shot',at,{vol:me?.8:.95,range:1600});
     case 'heal':{const bot=at&&at.by&&at.by!==player;return playS('medkit',at,{vol:bot?.38:.8,rate:bot?.84:1,range:bot?900:1300,jit:bot?.04:0});} // a bot's pickup: quieter, lower
-    case 'panelStep':return playS('vortex_travel',at,{vol:me?.55:.6,range:900,jit:.08}); // feet onto a magenta panel
+    case 'panelStep':return playS('panel_step',at,{vol:me?.55:.6,range:900,jit:.06}); // feet onto a magenta panel
+    case 'rotate':return playS('hall_rotate',null,{vol:.75,jit:.03});                // the whole hall turning
+    case 'swap':return playS('weapon_swap',at,{vol:me?.5:.55,range:700,jit:.05});
+    case 'pzap':return playS('spark',at,{vol:.5,range:1000,jit:.08});                  // a shot into a gravity panel
+    case 'gibs':return playS('gibs',at,{vol:.75,range:1300,jit:.06});
+    case 'fire':return playS('box_fire',at,{vol:.5,range:1100,jit:.05});              // the fire a barrel leaves behind
     // reloads: the recording plays as the reload starts; the clicks at the end (and per shotgun shell) are then left out
     // pistol / rifle: the whole reload plays as it starts (an automatic reload starts with the last shot: wait for it to ring out);
     // shotgun: a shell sound per shell, the pump at the end
@@ -138,7 +143,7 @@ function sfxSample(kind,at){
     case 'step':{const soft=at&&at.stepSoft;return playS(me?'footstep':'npc_footsteps',at,{vol:(me?.28:.75)*(soft?.55:1),rate:soft?.88:1,range:soft?450:650,jit:.12});} // walking: softer, slower; bots have their own steps
     case 'flyby':return playS('bullet_flyby',at,{vol:.75,range:400});
     case 'hurt':return playS('player_taking_damage',null,{vol:.75});
-    case 'die':return me?playS('player_death',null,{vol:.9}):false;
+    case 'die':return me?playS('player_death',null,{vol:.9}):playS('npc_death',at,{vol:.65,range:1400,jit:.05});
     case 'killed':return playS('enemy_killed',null,{vol:.8,jit:0});
     case 'respawn':return playS('player_respawn',null,{vol:.7,jit:0});
     case 'ui':return playS('ui_button_press',null,{vol:.55,jit:.04});
@@ -146,7 +151,7 @@ function sfxSample(kind,at){
   return false;
 }
 // events with no synthesised version of their own fall back to a related one when their recording isn't loaded
-const SFX_FALLBACK={pkick:'kick',rload:'reload',rready:'reload',rempty:'empty',shell:'reload',slide:'whoosh',sleap:'spider',wave:'pickup',ally:'pickup'};
+const SFX_FALLBACK={gibs:'splat',fire:'ignite',pkick:'kick',rload:'reload',rready:'reload',rempty:'empty',shell:'reload',slide:'whoosh',sleap:'spider',wave:'pickup',ally:'pickup'};
 function sfx(kind,at){
   if(!AC)return;if(at&&!isFinite(at.x+at.y+at.z))at=null;if(sfxSample(kind,at))return;kind=SFX_FALLBACK[kind]||kind;let vol=1; // (a sound with a broken position plays without one)
   if(at&&player){const d=Math.hypot(at.x-player.x,at.y-player.y,at.z-player.z);vol=clamp(1-d/1300,.06,1);}
@@ -331,7 +336,7 @@ function panelShot(x,y,z,n,src){
   const i=Math.floor(x/T),j=Math.floor(y/T),k=Math.floor(z/T);if(!isLiveK(i,j,k)||world.panelOff>0||world.rot)return;
   world.panelHP=(world.panelHP===undefined?PANEL_HP:world.panelHP)-n;world.panelHitT=world.time;world.panelGlitch=1;
   for(let q=0;q<6;q++)addPart(x,y,z,(rnd()-.5)*380,rnd()*260,(rnd()-.5)*380,.25+rnd()*.3,[1,.3,.75],2.5,'spark');
-  if(world.time-(world.pzapT||-9)>.06){world.pzapT=world.time;sfx('pzap',src);}
+  if(world.time-(world.pzapT||-9)>.06){world.pzapT=world.time;sfx('pzap',{x,y,z});}
   if(world.panelHP<=0){
     world.panelOff=PANEL_OFF;world.panelHP=PANEL_HP;world.rotCD=Math.max(world.rotCD,PANEL_OFF);world.panelBy=src&&src.owner;
     sfx('pdown');world.flash=Math.max(world.flash,.35);
@@ -386,7 +391,7 @@ function explosionFX(c,RAD,o){
     const g={x:p.x,y:p.y,z:p.z,vx:v.x,vy:v.y+120,vz:v.z,m:.4,col:barrel&&rnd()<.3?[1,.8,.2]:dc,dark:dc.map(x=>x*.5),glow:[1,.5,.15],kind:'shard',life:3+rnd()*2.5,bleed:0,burn:barrel&&rnd()<.5?1.2+rnd()*1.5:0};
     rbSetup(g,barrel?3+rnd()*5:2+rnd()*3,barrel?.7+rnd()*.6:1.5+rnd()*2,barrel?2+rnd()*4:2+rnd()*3,qaxis(vnorm(sph(1)),rnd()*6));g.y=p.y;g.av=sph(10+rnd()*14);gibs.push(g);}
   if(gibs.length>90)gibs.splice(0,gibs.length-90);
-  if(barrel){const f=world.fires||(world.fires=[]);const p=offSurface(c,2);f.push({x:p.x,y:p.y,z:p.z,t:0,dur:3+rnd()*1.5,n});}
+  if(barrel){const f=world.fires||(world.fires=[]);const p=offSurface(c,2);f.push({x:p.x,y:p.y,z:p.z,t:0,dur:3+rnd()*1.5,n});sfx('fire',p);}
 }
 function updateFires(dt){
   const f=world.fires;if(!f)return;
@@ -796,7 +801,7 @@ const GIB_SEGS=[ // bone, its child (for length), cross-section, part kind
 // which mesh part each gib segment shows (the pelvis segment carries the whole torso; the chest segment none)
 const GIB_PART={Head:'head',Spine2:null,Hips:'torso',LeftArm:'armL',RightArm:'armR',LeftForeArm:'foreL',RightForeArm:'foreR',LeftUpLeg:'thighL',RightUpLeg:'thighR',LeftLeg:'shinL',RightLeg:'shinR'};
 function spawnGibs(e,dir){
-  let segNow='';
+  let segNow='';sfx('gibs',e);
   const col=e.col,dark=e.col.map(v=>v*.42),c=V(e.x,e.y+e.h*.5,e.z),d=dir||V(0,1,0);
   const fluid=[e.col[0]*.22+.06,e.col[1]*.12+.02,e.col[2]*.18+.04];
   const PL=SKN.ready&&e.skLast?e.skLast:null,P=PL?{hip:V(PL.hip.x,PL.hip.y,PL.hip.z),q:PL.q.map(q=>q.slice()),K:PL.K.slice()}:null,H=P?fkHeads(P):null,bi=SKN.bi;
