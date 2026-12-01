@@ -84,7 +84,7 @@ function spiderTarget(s){
 function spiderBite(s,e){
   const dir=vnorm(vsub(V(e.x,e.y+e.h*.5,e.z),s.p));
   SPIDER_SRC.x=s.p.x;SPIDER_SRC.y=s.p.y;SPIDER_SRC.z=s.p.z;
-  damage(e,SPIDER_BITE,SPIDER_SRC,dir);
+  DMG_CAUSE={k:'spider'};damage(e,SPIDER_BITE,SPIDER_SRC,dir);
   if(e.alive&&e.state==='normal'){e.vx+=dir.x*140;e.vz+=dir.z*140;}
   s.biteCD=1.1;sfx('bite',s.p);
   for(let q=0;q<6;q++)addPart(e.x,e.y+e.h*.5,e.z,(rnd()-.5)*160,rnd()*120,(rnd()-.5)*160,.35,e.col,3,'spark');

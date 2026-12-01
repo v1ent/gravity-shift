@@ -59,6 +59,13 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
 #cardBtns button.primary{background:#29f0ff;color:#05060c;font-weight:bold;box-shadow:0 0 16px #29f0ff88}
 #cardBtns button.primary:hover{background:#ff3fa4;box-shadow:0 0 16px #ff3fa4}
 #endopts{position:fixed;left:50%;top:calc(50% + 50px);transform:translateX(-50%);display:none;flex-direction:column;gap:8px;z-index:3;min-width:300px}
+#endopts.stats{top:calc(8% + 64px);max-height:calc(92% - 70px);overflow:auto}
+#endstats{display:none;font:13px "Courier New",monospace;color:#ccd;background:#05060ccc;border:1px solid #29f0ff33;padding:10px 14px;margin-bottom:6px}
+#endstats table{border-collapse:collapse;width:100%}#endstats th{font-weight:normal;color:#7c86a0;font-size:11px;letter-spacing:1px;padding:2px 8px;text-align:right}
+#endstats th:first-child,#endstats td:first-child{text-align:left}#endstats td{padding:3px 8px;text-align:right;white-space:nowrap}
+#endstats tr.me td{background:#29f0ff18}#endstats .hd{color:#7c86a0;font-size:11px;letter-spacing:2px;margin:10px 0 4px}
+#endstats .aw{display:flex;flex-wrap:wrap;gap:6px}#endstats .aw div{border:1px solid #ffffff22;padding:4px 8px;font-size:12px}#endstats .aw b{color:#ffd23a;display:block;font-size:11px;letter-spacing:1px}
+#endstats .best{color:#3dff7a;margin-top:6px}
 #endopts button{font:bold 15px "Courier New",monospace;letter-spacing:2px;color:#e8ecf2;background:#0a0d1acc;border:1px solid #29f0ff55;padding:10px 18px;cursor:pointer;display:flex;justify-content:space-between;gap:20px}
 #endopts button:hover,#endopts button.pf{background:#29f0ff;color:#05060c}#endopts small{opacity:.6}
 #pause{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:3}
@@ -143,7 +150,7 @@ body.nocur,body.nocur canvas{cursor:none!important}
 <div id="vhelp">drag: orbit · right-drag / shift-drag: pan · wheel: zoom<br>space: play / pause · ← →: step a frame</div>
 
 <canvas id="c"></canvas><canvas id="hud"></canvas>
-<div id="endopts"><button id="endSame">PLAY THIS ARENA AGAIN <small>ENTER</small></button><button id="endRnd">RANDOM ARENA <small>R</small></button><button id="endMenu">MAIN MENU <small>ESC</small></button></div>
+<div id="endopts"><div id="endstats"></div><button id="endSame">PLAY THIS ARENA AGAIN <small>ENTER</small></button><button id="endRnd">RANDOM ARENA <small>R</small></button><button id="endMenu">MAIN MENU <small>ESC</small></button></div>
 <div id="pause"><div class="box">
 <h2>PAUSED</h2>
 <button id="resume">RESUME</button>
@@ -1820,7 +1827,7 @@ function updateChar(e,dt){
       e.land=clamp(imp/900,.15,1);e.poseBlend=Math.max(e.poseBlend,.4);
       if(imp>300){sfx('land',e);for(let i=0;i<8;i++)addPart(e.x+(rnd()-.5)*20,e.y+2,e.z+(rnd()-.5)*20,(rnd()-.5)*200,rnd()*60,(rnd()-.5)*200,.4,[.48,.52,.63],5,'dust');}
       const fell=e.fallStart!==undefined?e.fallStart-e.y:0;
-      if(imp>=MAXFALL-5&&fell>(e.rocketJump?16:11)*T){const kk=world.time-world.lastKickT<5?world.lastKicker:null;damage(e,Math.min(50,(fell-11*T)/T*5+15),kk,V(0,-1,0));}
+      if(imp>=MAXFALL-5&&fell>(e.rocketJump?16:11)*T){const kk=world.time-world.lastKickT<5?world.lastKicker:null;DMG_CAUSE={k:'fall'};damage(e,Math.min(50,(fell-11*T)/T*5+15),kk,V(0,-1,0));}
       const limit=e.rocketJump?HARD_FALL*1.6:HARD_FALL;
       // after an arena turn: land crouched, hands to the floor, still facing the same way (not on your back looking at the camera)
       if(e.alive&&e.freeFall&&e.turnFall&&fell>4*T&&imp>300&&typeof FLAT_DUR!=='undefined'&&SKN.clips&&SKN.clips.fall_flat)flatFall(e,fell);
@@ -2068,7 +2075,7 @@ function meleeHit(e,fw,reach,height,already){
   for(const o of chars){
     if(o===e||!o.alive||(already&&already.has(o)))continue;
     if(Math.abs(o.x-cx)<rr+o.w/2&&Math.abs(o.z-cz)<rr+o.w/2&&o.y<e.y+height&&o.y+o.h>e.y){
-      if(already)already.add(o);damage(o,KICK_DMG,e,fw);hit=true;if(!o.alive)continue;
+      if(already)already.add(o);ST(e).kicks++;DMG_CAUSE={k:'kick'};damage(o,KICK_DMG,e,fw);hit=true;if(!o.alive)continue;
       knockBack(o,V(fw.x*KICK_PUSH,380,fw.z*KICK_PUSH),true);
     }
   }
@@ -2774,8 +2781,15 @@ function sfx(kind,at){
 }
 
 // ---------- damage ----------
+// ---------- match statistics (shown on the end screen) ----------
+// DMG_CAUSE: what the next damage() call comes from, set right before it: {k:'pistol'|'rifle'|'shotgun'|'rocket'|'direct'|'barrel'|'blast'|'kick'|'fall'|'crush'|'spider'|'rj', head}
+let DMG_CAUSE=null;
+function newStats(){return {best:0,turns:0,turnKills:0,grid:0,kicks:0,kickKills:0,heads:0,rocketKills:0,directs:0,barrelKills:0,gibKills:0,diveKills:0,coverKills:0,allies:0};}
+function ST(e){return e&&!e.isSpider?(e.stats||(e.stats=newStats())):null;}
 function damage(e,amt,src,dir){
+  const cause=DMG_CAUSE;DMG_CAUSE=null;
   if(!e.alive||e.invuln>0||amt<=0||gameState==='over')return; // (nobody gets hurt once the match is decided)
+  e.lastCause=cause;
   if(TUT.on&&TUT.cfg&&TUT.cfg.noDeath&&e===player)amt=Math.min(amt,e.hp-1);
   e.hp-=amt;e.flinch=1;reveal(e);
   if(e===player&&!world.demo&&world.time-(e.hurtSndT||-9)>.3){e.hurtSndT=world.time;sfx('hurt');}
@@ -2810,6 +2824,10 @@ function kill(e,src,dir){
   if(killer&&killer.isSpider){feed.unshift({t:4,segs:[['SPIDER','#e8ecf2'],[' ✕ ',G],[e.name,e.color]]});}
   else if(killer&&killer!==e&&allied(killer,e)){killer.kills=Math.max(0,killer.kills-1);feed.unshift({t:4,segs:[[killer.name,killer.color],[' ✕ ',G],[e.name,e.color],['  TEAMKILL','#ff3f5a']]});}
   else if(killer&&killer!==e){killer.kills++;killer.streak=(killer.streak||0)+1;if(killer===player&&!world.demo)sfx('killed');
+    {const s=ST(killer),c=e.lastCause||{};s.best=Math.max(s.best,killer.streak);if(c.head)s.heads++;
+     if(c.k==='rocket'||c.k==='direct')s.rocketKills++;if(c.k==='direct')s.directs++;if(c.k==='barrel')s.barrelKills++;if(c.k==='kick')s.kickKills++;
+     if(e.gibbed)s.gibKills++;if(killer.state==='dodge')s.diveKills++;if(killer.cover)s.coverKills++;
+     if(world.rot||world.time-(world.lastTurnT||-9)<4||c.k==='fall')s.turnKills++;} // during a turn, just after one, or thrown to their death
     const w=streakWord(killer.streak);feed.unshift({t:w?5:4,segs:[[killer.name,killer.color],[' ⌁ ',G],[e.name,e.color]].concat(w?[['  '+w,'#ffd23a']]:[])});
     spreeKill(killer);}
   else{e.kills=Math.max(0,e.kills-1);feed.unshift({t:4,segs:[[e.name,e.color],[' ✕ self-destructed',G]]});}
@@ -2895,7 +2913,7 @@ function updateBullets(dt){
         if(Math.abs(b.x-e.x)<e.w/2+2&&Math.abs(b.z-e.z)<e.w/2+2&&b.y>e.y&&b.y<e.y+e.h){
           const head=b.y>e.y+e.h-12&&e.state!=='down';
           const fallK=1-b.fall*(1-Math.max(0,b.life)/b.life0);
-          damage(e,(head?b.head:b.dmg)*fallK,b.owner,V(b.vx/sp,b.vy/sp,b.vz/sp));
+          DMG_CAUSE={k:b.pellet?'shotgun':b.dmg===AR_DMG?'rifle':'pistol',head};damage(e,(head?b.head:b.dmg)*fallK,b.owner,V(b.vx/sp,b.vy/sp,b.vz/sp));
           if(b.pellet){e.vx+=b.vx/sp*40;e.vz+=b.vz/sp*40;}
           for(let k=0;k<6;k++)addPart(b.x,b.y,b.z,b.vx*.1+(rnd()-.5)*200,(rnd()-.5)*200,b.vz*.1+(rnd()-.5)*200,.35,e.col,3,'spark');
           if(b.owner===player&&!(b.pellet&&player.hitMarker>.15)){sfx('hit');}if(b.owner===player)player.hitMarker=.18;
@@ -2924,7 +2942,7 @@ function panelShot(x,y,z,n,src){
   for(let q=0;q<6;q++)addPart(x,y,z,(rnd()-.5)*380,rnd()*260,(rnd()-.5)*380,.25+rnd()*.3,[1,.3,.75],2.5,'spark');
   if(world.time-(world.pzapT||-9)>.06){world.pzapT=world.time;sfx('pzap',{x,y,z});}
   if(world.panelHP<=0){
-    world.panelOff=PANEL_OFF;world.panelHP=PANEL_HP;world.rotCD=Math.max(world.rotCD,PANEL_OFF);world.panelBy=src&&src.owner;
+    world.panelOff=PANEL_OFF;world.panelHP=PANEL_HP;world.rotCD=Math.max(world.rotCD,PANEL_OFF);world.panelBy=src&&src.owner;{const st=ST(src&&(src.owner||src));if(st)st.grid++;}
     sfx('pdown');world.flash=Math.max(world.flash,.35);
     const who=src&&src.owner?src.owner.name:'SOMEONE';feed.unshift({t:5,segs:[[who,'#fff'],[' SHOT THE GRAVITY GRID OFFLINE','#fff']]});
   }
@@ -3024,7 +3042,7 @@ function explode(c,o){
     const push=o.push*f*(air?AIR_PUSH:GROUND_PUSH);
     const dmg=direct?999:o.dmg*f*(air?AIR_DMG:1);
     if(direct)e.gibbed=true;
-    damage(e,dmg,e===src?null:src,dir);
+    DMG_CAUSE={k:direct?'direct':o.barrel?'barrel':o.rocket?'rocket':'blast'};damage(e,dmg,e===src?null:src,dir);
     if(!e.alive)continue;
     e.gibbed=false;
     if(e.state==='hang'||e.state==='climbup'||e.state==='kick'||e.state==='slide'||e.state==='getup'){e.state='normal';e.h=STAND_H;}
@@ -3225,7 +3243,7 @@ function charProps(e){
       }else{ // box landing on someone
         if(b.vy<-360){
           const kk=(world.time-b.kickT<4&&b.kickedBy)||(world.time-world.lastKickT<6?world.lastKicker:null);
-          damage(e,Math.min(90,(-b.vy-280)*.07*Math.sqrt(b.m)),kk&&kk!==e?kk:null,V(0,-1,0));sfx('crate',b);
+          DMG_CAUSE={k:'crush'};damage(e,Math.min(90,(-b.vy-280)*.07*Math.sqrt(b.m)),kk&&kk!==e?kk:null,V(0,-1,0));sfx('crate',b);
           if(e.alive&&b.m>=1.4&&e.state==='normal'&&e.grounded)enterDown(e,.4);
         }
         const by0=b.y;b.y=e.y+e.h;if(overlapSolid(b.x,b.y,b.z,b.w,b.h,b.d)){b.y=by0;}
@@ -3372,7 +3390,7 @@ function rocketJump(e,c,f,air,dir,born){
   e.vx+=dir.x*300*fs;e.vz+=dir.z*300*fs;
   e.grounded=false;e.coyote=0;e.y+=2;if(overlapSolid(e.x,e.y,e.z,e.w,e.h))e.y-=2;
   e.rocketJump=true;e.runJump=false;e.fallStart=e.y;e.rjFloat=RJ_FLOAT*fs;
-  damage(e,dmg,null,dir);
+  DMG_CAUSE={k:'rj'};damage(e,dmg,null,dir);
   if(TUT.on&&TUT.cfg&&TUT.cfg.onRJ&&e===player)TUT.cfg.onRJ(kind,dmg);
 }
 // direct rocket hit: the body comes apart
@@ -3536,7 +3554,7 @@ function spiderTarget(s){
 function spiderBite(s,e){
   const dir=vnorm(vsub(V(e.x,e.y+e.h*.5,e.z),s.p));
   SPIDER_SRC.x=s.p.x;SPIDER_SRC.y=s.p.y;SPIDER_SRC.z=s.p.z;
-  damage(e,SPIDER_BITE,SPIDER_SRC,dir);
+  DMG_CAUSE={k:'spider'};damage(e,SPIDER_BITE,SPIDER_SRC,dir);
   if(e.alive&&e.state==='normal'){e.vx+=dir.x*140;e.vz+=dir.z*140;}
   s.biteCD=1.1;sfx('bite',s.p);
   for(let q=0;q<6;q++)addPart(e.x,e.y+e.h*.5,e.z,(rnd()-.5)*160,rnd()*120,(rnd()-.5)*160,.35,e.col,3,'spark');
@@ -3866,7 +3884,7 @@ function formAlliance(init,resp){
   // the one who waved first joins the other (or, if it already leads a team, the other joins it)
   let team=resp.team||init.team;
   if(!team){team={id:Math.random(),color:resp.color,col:resp.col.slice()};resp.team=team;}
-  for(const e of [init,resp]){e.team=team;e.color=team.color;e.col=team.col.slice();}
+  for(const e of [init,resp]){e.team=team;e.color=team.color;e.col=team.col.slice();ST(e).allies++;}
   feed.unshift({t:5,text:`⚑ ${init.name} + ${resp.name} — ALLIANCE`,color:team.color});
   sfx('ally',init);
   for(const e of [init,resp])for(let i=0;i<16;i++)addPart(e.x,e.y+40,e.z,(rnd()-.5)*160,rnd()*160,(rnd()-.5)*160,.7,team.col,3,'spark');
@@ -4462,7 +4480,7 @@ function doRotate(key,kicker,stop){
   for(const e of chars)if(e.ai){e.ai.path=null;e.ai.kickGoal=null;e.ai.wander=null;}
   const piv=player&&player.alive?V(player.x,player.y+48,player.z):V(L/2,L/2,L/2);
   world.rot={t:0,dur:.8,axis:r.axis,a0:r.a0,pivot:piv,kicker};
-  world.rotCD=TUT.on?1:4;world.lastKicker=kicker;world.lastKickT=world.time;world.shake=14;world.flash=.5;world.turns++;world.timeScale=.35;
+  world.rotCD=TUT.on?1:4;world.lastKicker=kicker;world.lastKickT=world.time;world.lastTurnT=world.time;{const s=ST(kicker);if(s)s.turns++;}world.shake=14;world.flash=.5;world.turns++;world.timeScale=.35;
   sfx('rotate');
   for(let i=0;i<60;i++)addPart(kicker.x+(rnd()-.5)*40,kicker.y+10,kicker.z+(rnd()-.5)*40,(rnd()-.5)*500,rnd()*300,(rnd()-.5)*500,.8+rnd()*.6,rnd()<.5?[1,.25,.64]:[.16,.94,1],3,'spark');
   feed.unshift({t:3.5,text:`${kicker.name} ⟳ TURNED THE ARENA`,color:'#ff3fa4'});
@@ -4843,7 +4861,7 @@ function drawHUD(){
     if(r.team){c.fillStyle=r.col;c.textAlign='left';c.fillText(r.name,W-188,y);c.textAlign='right';c.fillText(String(r.score),W-20,y);return;}
     const q=r.q;c.fillStyle=q.color;c.textAlign='left';c.fillText((q===p?'▶ ':'  ')+(r.sub?' ':'')+q.name,W-188,y);c.textAlign='right';c.fillText(`${q.kills}  ${q.deaths}`,W-20,y);});
   }
-  drawFeed(c);drawSpree(c);
+  drawFeed(c);if(gameState!=="over")drawSpree(c);
   // crosshair
   const cx=W/2,cy=H/2,hm=p.hitMarker>0,sp=(p.weapon==='pistol'||p.weapon==='rifle')?4+p.recoil*4+spreadOf(p)/Math.tan(.6)*H/2*.8:6+p.recoil*4+(p.bloom||0)*260+(Math.hypot(p.vx,p.vz)>60?3:0); // pistol / rifle: drawn at the real spread
   drawCrosshair(c,p,cx,cy,sp,hm);
@@ -4879,7 +4897,7 @@ function drawHUD(){
   }
   if(TUT.on)tutHUD(c);
   if(paused&&!window.__shot){c.fillStyle='rgba(0,0,0,.55)';c.fillRect(0,0,W,H);} // (__shot: clean frames for store screenshots)
-  if(gameState==='over'&&winner){c.fillStyle='rgba(0,0,0,.6)';c.fillRect(0,0,W,H);c.font='bold 40px "Courier New",monospace';c.fillStyle=winner.color;c.fillText(!world.demo&&(winner===p||allied(winner,p))?(TUT.on?'YOU WIN':winner.team?'YOUR TEAM WINS THE ARENA':'YOU WIN THE ARENA'):`${winner.team?'TEAM '+sideName(winner):winner.name} WINS`,W/2,H/2-10);if(winner.team){c.font='15px "Courier New",monospace';c.fillText(sideName(winner).split('+').join('  ·  '),W/2,H/2+50);}c.font='16px "Courier New",monospace';c.fillStyle='#ccd';}
+  if(gameState==='over'&&winner){c.fillStyle='rgba(0,0,0,.6)';c.fillRect(0,0,W,H);c.font='bold 40px "Courier New",monospace';c.fillStyle=winner.color;c.fillText(!world.demo&&(winner===p||allied(winner,p))?(TUT.on?'YOU WIN':winner.team?'YOUR TEAM WINS THE ARENA':'YOU WIN THE ARENA'):`${winner.team?'TEAM '+sideName(winner):winner.name} WINS`,W/2,endOptsOn()?H*.08+30:H/2-10);if(winner.team){c.font='15px "Courier New",monospace';c.fillText(sideName(winner).split('+').join('  ·  '),W/2,endOptsOn()?H*.08+52:H/2+50);}c.font='16px "Courier New",monospace';c.fillStyle='#ccd';}
   if(world.flash>0){c.fillStyle=`rgba(255,63,164,${world.flash*.3})`;c.fillRect(0,0,W,H);}
 }
 
@@ -5316,8 +5334,43 @@ function endChoice(c){
 if(document.body&&$('endopts')){
   $('endSame').onclick=()=>endChoice('same');$('endRnd').onclick=()=>endChoice('random');$('endMenu').onclick=()=>endChoice('menu');
   let was=false;
-  setInterval(()=>{const on=endOptsOn();if(on!==was){was=on;$('endopts').style.display=on?'flex':'none';
+  setInterval(()=>{const on=endOptsOn();if(on!==was){was=on;$('endopts').style.display=on?'flex':'none';if(on)showEndStats();else{$('endstats').style.display='none';$('endopts').classList.remove('stats');}
     if(on&&document.pointerLockElement&&document.exitPointerLock)document.exitPointerLock();}},100);
+}
+
+// ---------- the end-of-match statistics: a table, the player's style kills, awards and personal bests ----------
+function showEndStats(){
+  const box=$('endstats');if(!box||!chars.length)return;
+  const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  const all=chars.filter(c=>c&&!c.isSpider),st=c=>ST(c);
+  const rows=all.slice().sort((a,b)=>b.kills-a.kills||a.deaths-b.deaths);
+  const kd=c=>c.deaths?(c.kills/c.deaths).toFixed(1):c.kills?'∞':'0.0';
+  let h='<table><tr><th>FIGHTER</th><th>FRAGS</th><th>DEATHS</th><th>K/D</th><th>BEST STREAK</th><th>TURNS</th><th>TURN KILLS</th><th>GRID</th></tr>';
+  for(const c of rows){const s=st(c);h+=`<tr class="${c===player?'me':''}"><td style="color:${c.color}">${esc(c.name)}</td><td>${c.kills}</td><td>${c.deaths}</td><td>${kd(c)}</td><td>${s.best}</td><td>${s.turns}</td><td>${s.turnKills}</td><td>${s.grid}</td></tr>`;}
+  h+='</table>';
+  // the player's style kills (only the ones that happened)
+  if(player&&player.stats){const s=player.stats,bits=[[s.heads,'headshot kill'],[s.rocketKills,'rocket kill'],[s.directs,'rocket direct hit'],[s.kicks,'kick landed','kicks landed'],[s.diveKills,'kill while diving','kills while diving'],[s.coverKills,'kill from cover','kills from cover'],[s.barrelKills,'barrel kill'],[s.gibKills,'fighter blown to pieces','fighters blown to pieces']]
+      .filter(b=>b[0]>0).map(b=>`${b[0]} ${b[0]===1?b[1]:(b[2]||b[1]+'s')}`);
+    if(bits.length)h+=`<div class="hd">YOUR STYLE</div><div>${bits.join(' · ')}</div>`;}
+  // awards: the most impressive first, each to a different fighter where possible
+  const AW=[['GRAVITY MASTER',c=>st(c).turns,n=>`${n} arena turn${n>1?'s':''}`],['DEMOLITION',c=>st(c).rocketKills,n=>`${n} rocket kill${n>1?'s':''}`],
+    ['HEADHUNTER',c=>st(c).heads,n=>`${n} headshot kill${n>1?'s':''}`],['GRID BREAKER',c=>st(c).grid,n=>`shot out the grid ${n>1?n+' times':'once'}`],
+    ['BRAWLER',c=>st(c).kicks,n=>`${n} kick${n>1?'s':''} landed`],['STUNT DOUBLE',c=>st(c).diveKills,n=>`${n} kill${n>1?'s':''} mid-dive`],
+    ['DIPLOMAT',c=>st(c).allies,n=>`${n} alliance${n>1?'s':''}`],['MOST WANTED',c=>c.deaths,n=>`killed ${n} time${n>1?'s':''}`],
+    ['SURVIVOR',c=>c.kills>0?100-c.deaths:0,n=>`${100-n} death${100-n===1?'':'s'}`]];
+  const got=[],used=new Set();
+  for(const pass of [0,1])for(const [t,f,txt] of AW){if(got.length>=4||got.some(g=>g.t===t))continue;
+    const best=all.slice().sort((a,b)=>f(b)-f(a))[0];if(!best||f(best)<=0)continue;
+    if(all.filter(c=>f(c)===f(best)).length>1&&t!=='SURVIVOR'&&t!=='MOST WANTED')continue; // ties: no award
+    if(pass===0&&used.has(best))continue;used.add(best);got.push({t,c:best,v:txt(f(best))});}
+  if(got.length)h+='<div class="hd">AWARDS</div><div class="aw">'+got.map(g=>`<div><b>${g.t}</b><span style="color:${g.c.color}">${esc(g.c.name)}</span> · ${g.v}</div>`).join('')+'</div>';
+  // personal bests, kept in this browser
+  if(player&&player.stats){let B={};try{B=JSON.parse(localStorage.getItem('gravityShiftBests')||'{}')||{};}catch(e){}
+    const s=player.stats,now={frags:player.kills,streak:s.best,turns:s.turns,turnKills:s.turnKills},names={frags:'frags',streak:'kill streak',turns:'arena turns',turnKills:'turn kills'},nb=[];
+    for(const k in now){if(now[k]>0&&now[k]>(B[k]||0)){nb.push(`${names[k]} ${now[k]}${B[k]?` (was ${B[k]})`:''}`);B[k]=now[k];}}
+    try{localStorage.setItem('gravityShiftBests',JSON.stringify(B));}catch(e){}
+    if(nb.length)h+=`<div class="best">★ NEW BEST: ${nb.join(' · ')}</div>`;}
+  box.innerHTML=h;box.style.display='block';$('endopts').classList.add('stats');
 }
 
 // ---------- audio watchdog ----------

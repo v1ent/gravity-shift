@@ -291,8 +291,43 @@ function endChoice(c){
 if(document.body&&$('endopts')){
   $('endSame').onclick=()=>endChoice('same');$('endRnd').onclick=()=>endChoice('random');$('endMenu').onclick=()=>endChoice('menu');
   let was=false;
-  setInterval(()=>{const on=endOptsOn();if(on!==was){was=on;$('endopts').style.display=on?'flex':'none';
+  setInterval(()=>{const on=endOptsOn();if(on!==was){was=on;$('endopts').style.display=on?'flex':'none';if(on)showEndStats();else{$('endstats').style.display='none';$('endopts').classList.remove('stats');}
     if(on&&document.pointerLockElement&&document.exitPointerLock)document.exitPointerLock();}},100);
+}
+
+// ---------- the end-of-match statistics: a table, the player's style kills, awards and personal bests ----------
+function showEndStats(){
+  const box=$('endstats');if(!box||!chars.length)return;
+  const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  const all=chars.filter(c=>c&&!c.isSpider),st=c=>ST(c);
+  const rows=all.slice().sort((a,b)=>b.kills-a.kills||a.deaths-b.deaths);
+  const kd=c=>c.deaths?(c.kills/c.deaths).toFixed(1):c.kills?'∞':'0.0';
+  let h='<table><tr><th>FIGHTER</th><th>FRAGS</th><th>DEATHS</th><th>K/D</th><th>BEST STREAK</th><th>TURNS</th><th>TURN KILLS</th><th>GRID</th></tr>';
+  for(const c of rows){const s=st(c);h+=`<tr class="${c===player?'me':''}"><td style="color:${c.color}">${esc(c.name)}</td><td>${c.kills}</td><td>${c.deaths}</td><td>${kd(c)}</td><td>${s.best}</td><td>${s.turns}</td><td>${s.turnKills}</td><td>${s.grid}</td></tr>`;}
+  h+='</table>';
+  // the player's style kills (only the ones that happened)
+  if(player&&player.stats){const s=player.stats,bits=[[s.heads,'headshot kill'],[s.rocketKills,'rocket kill'],[s.directs,'rocket direct hit'],[s.kicks,'kick landed','kicks landed'],[s.diveKills,'kill while diving','kills while diving'],[s.coverKills,'kill from cover','kills from cover'],[s.barrelKills,'barrel kill'],[s.gibKills,'fighter blown to pieces','fighters blown to pieces']]
+      .filter(b=>b[0]>0).map(b=>`${b[0]} ${b[0]===1?b[1]:(b[2]||b[1]+'s')}`);
+    if(bits.length)h+=`<div class="hd">YOUR STYLE</div><div>${bits.join(' · ')}</div>`;}
+  // awards: the most impressive first, each to a different fighter where possible
+  const AW=[['GRAVITY MASTER',c=>st(c).turns,n=>`${n} arena turn${n>1?'s':''}`],['DEMOLITION',c=>st(c).rocketKills,n=>`${n} rocket kill${n>1?'s':''}`],
+    ['HEADHUNTER',c=>st(c).heads,n=>`${n} headshot kill${n>1?'s':''}`],['GRID BREAKER',c=>st(c).grid,n=>`shot out the grid ${n>1?n+' times':'once'}`],
+    ['BRAWLER',c=>st(c).kicks,n=>`${n} kick${n>1?'s':''} landed`],['STUNT DOUBLE',c=>st(c).diveKills,n=>`${n} kill${n>1?'s':''} mid-dive`],
+    ['DIPLOMAT',c=>st(c).allies,n=>`${n} alliance${n>1?'s':''}`],['MOST WANTED',c=>c.deaths,n=>`killed ${n} time${n>1?'s':''}`],
+    ['SURVIVOR',c=>c.kills>0?100-c.deaths:0,n=>`${100-n} death${100-n===1?'':'s'}`]];
+  const got=[],used=new Set();
+  for(const pass of [0,1])for(const [t,f,txt] of AW){if(got.length>=4||got.some(g=>g.t===t))continue;
+    const best=all.slice().sort((a,b)=>f(b)-f(a))[0];if(!best||f(best)<=0)continue;
+    if(all.filter(c=>f(c)===f(best)).length>1&&t!=='SURVIVOR'&&t!=='MOST WANTED')continue; // ties: no award
+    if(pass===0&&used.has(best))continue;used.add(best);got.push({t,c:best,v:txt(f(best))});}
+  if(got.length)h+='<div class="hd">AWARDS</div><div class="aw">'+got.map(g=>`<div><b>${g.t}</b><span style="color:${g.c.color}">${esc(g.c.name)}</span> · ${g.v}</div>`).join('')+'</div>';
+  // personal bests, kept in this browser
+  if(player&&player.stats){let B={};try{B=JSON.parse(localStorage.getItem('gravityShiftBests')||'{}')||{};}catch(e){}
+    const s=player.stats,now={frags:player.kills,streak:s.best,turns:s.turns,turnKills:s.turnKills},names={frags:'frags',streak:'kill streak',turns:'arena turns',turnKills:'turn kills'},nb=[];
+    for(const k in now){if(now[k]>0&&now[k]>(B[k]||0)){nb.push(`${names[k]} ${now[k]}${B[k]?` (was ${B[k]})`:''}`);B[k]=now[k];}}
+    try{localStorage.setItem('gravityShiftBests',JSON.stringify(B));}catch(e){}
+    if(nb.length)h+=`<div class="best">★ NEW BEST: ${nb.join(' · ')}</div>`;}
+  box.innerHTML=h;box.style.display='block';$('endopts').classList.add('stats');
 }
 
 // ---------- audio watchdog ----------

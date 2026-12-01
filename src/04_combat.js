@@ -188,8 +188,15 @@ function sfx(kind,at){
 }
 
 // ---------- damage ----------
+// ---------- match statistics (shown on the end screen) ----------
+// DMG_CAUSE: what the next damage() call comes from, set right before it: {k:'pistol'|'rifle'|'shotgun'|'rocket'|'direct'|'barrel'|'blast'|'kick'|'fall'|'crush'|'spider'|'rj', head}
+let DMG_CAUSE=null;
+function newStats(){return {best:0,turns:0,turnKills:0,grid:0,kicks:0,kickKills:0,heads:0,rocketKills:0,directs:0,barrelKills:0,gibKills:0,diveKills:0,coverKills:0,allies:0};}
+function ST(e){return e&&!e.isSpider?(e.stats||(e.stats=newStats())):null;}
 function damage(e,amt,src,dir){
+  const cause=DMG_CAUSE;DMG_CAUSE=null;
   if(!e.alive||e.invuln>0||amt<=0||gameState==='over')return; // (nobody gets hurt once the match is decided)
+  e.lastCause=cause;
   if(TUT.on&&TUT.cfg&&TUT.cfg.noDeath&&e===player)amt=Math.min(amt,e.hp-1);
   e.hp-=amt;e.flinch=1;reveal(e);
   if(e===player&&!world.demo&&world.time-(e.hurtSndT||-9)>.3){e.hurtSndT=world.time;sfx('hurt');}
@@ -224,6 +231,10 @@ function kill(e,src,dir){
   if(killer&&killer.isSpider){feed.unshift({t:4,segs:[['SPIDER','#e8ecf2'],[' ✕ ',G],[e.name,e.color]]});}
   else if(killer&&killer!==e&&allied(killer,e)){killer.kills=Math.max(0,killer.kills-1);feed.unshift({t:4,segs:[[killer.name,killer.color],[' ✕ ',G],[e.name,e.color],['  TEAMKILL','#ff3f5a']]});}
   else if(killer&&killer!==e){killer.kills++;killer.streak=(killer.streak||0)+1;if(killer===player&&!world.demo)sfx('killed');
+    {const s=ST(killer),c=e.lastCause||{};s.best=Math.max(s.best,killer.streak);if(c.head)s.heads++;
+     if(c.k==='rocket'||c.k==='direct')s.rocketKills++;if(c.k==='direct')s.directs++;if(c.k==='barrel')s.barrelKills++;if(c.k==='kick')s.kickKills++;
+     if(e.gibbed)s.gibKills++;if(killer.state==='dodge')s.diveKills++;if(killer.cover)s.coverKills++;
+     if(world.rot||world.time-(world.lastTurnT||-9)<4||c.k==='fall')s.turnKills++;} // during a turn, just after one, or thrown to their death
     const w=streakWord(killer.streak);feed.unshift({t:w?5:4,segs:[[killer.name,killer.color],[' ⌁ ',G],[e.name,e.color]].concat(w?[['  '+w,'#ffd23a']]:[])});
     spreeKill(killer);}
   else{e.kills=Math.max(0,e.kills-1);feed.unshift({t:4,segs:[[e.name,e.color],[' ✕ self-destructed',G]]});}
@@ -309,7 +320,7 @@ function updateBullets(dt){
         if(Math.abs(b.x-e.x)<e.w/2+2&&Math.abs(b.z-e.z)<e.w/2+2&&b.y>e.y&&b.y<e.y+e.h){
           const head=b.y>e.y+e.h-12&&e.state!=='down';
           const fallK=1-b.fall*(1-Math.max(0,b.life)/b.life0);
-          damage(e,(head?b.head:b.dmg)*fallK,b.owner,V(b.vx/sp,b.vy/sp,b.vz/sp));
+          DMG_CAUSE={k:b.pellet?'shotgun':b.dmg===AR_DMG?'rifle':'pistol',head};damage(e,(head?b.head:b.dmg)*fallK,b.owner,V(b.vx/sp,b.vy/sp,b.vz/sp));
           if(b.pellet){e.vx+=b.vx/sp*40;e.vz+=b.vz/sp*40;}
           for(let k=0;k<6;k++)addPart(b.x,b.y,b.z,b.vx*.1+(rnd()-.5)*200,(rnd()-.5)*200,b.vz*.1+(rnd()-.5)*200,.35,e.col,3,'spark');
           if(b.owner===player&&!(b.pellet&&player.hitMarker>.15)){sfx('hit');}if(b.owner===player)player.hitMarker=.18;
@@ -338,7 +349,7 @@ function panelShot(x,y,z,n,src){
   for(let q=0;q<6;q++)addPart(x,y,z,(rnd()-.5)*380,rnd()*260,(rnd()-.5)*380,.25+rnd()*.3,[1,.3,.75],2.5,'spark');
   if(world.time-(world.pzapT||-9)>.06){world.pzapT=world.time;sfx('pzap',{x,y,z});}
   if(world.panelHP<=0){
-    world.panelOff=PANEL_OFF;world.panelHP=PANEL_HP;world.rotCD=Math.max(world.rotCD,PANEL_OFF);world.panelBy=src&&src.owner;
+    world.panelOff=PANEL_OFF;world.panelHP=PANEL_HP;world.rotCD=Math.max(world.rotCD,PANEL_OFF);world.panelBy=src&&src.owner;{const st=ST(src&&(src.owner||src));if(st)st.grid++;}
     sfx('pdown');world.flash=Math.max(world.flash,.35);
     const who=src&&src.owner?src.owner.name:'SOMEONE';feed.unshift({t:5,segs:[[who,'#fff'],[' SHOT THE GRAVITY GRID OFFLINE','#fff']]});
   }
@@ -438,7 +449,7 @@ function explode(c,o){
     const push=o.push*f*(air?AIR_PUSH:GROUND_PUSH);
     const dmg=direct?999:o.dmg*f*(air?AIR_DMG:1);
     if(direct)e.gibbed=true;
-    damage(e,dmg,e===src?null:src,dir);
+    DMG_CAUSE={k:direct?'direct':o.barrel?'barrel':o.rocket?'rocket':'blast'};damage(e,dmg,e===src?null:src,dir);
     if(!e.alive)continue;
     e.gibbed=false;
     if(e.state==='hang'||e.state==='climbup'||e.state==='kick'||e.state==='slide'||e.state==='getup'){e.state='normal';e.h=STAND_H;}
@@ -639,7 +650,7 @@ function charProps(e){
       }else{ // box landing on someone
         if(b.vy<-360){
           const kk=(world.time-b.kickT<4&&b.kickedBy)||(world.time-world.lastKickT<6?world.lastKicker:null);
-          damage(e,Math.min(90,(-b.vy-280)*.07*Math.sqrt(b.m)),kk&&kk!==e?kk:null,V(0,-1,0));sfx('crate',b);
+          DMG_CAUSE={k:'crush'};damage(e,Math.min(90,(-b.vy-280)*.07*Math.sqrt(b.m)),kk&&kk!==e?kk:null,V(0,-1,0));sfx('crate',b);
           if(e.alive&&b.m>=1.4&&e.state==='normal'&&e.grounded)enterDown(e,.4);
         }
         const by0=b.y;b.y=e.y+e.h;if(overlapSolid(b.x,b.y,b.z,b.w,b.h,b.d)){b.y=by0;}
@@ -786,7 +797,7 @@ function rocketJump(e,c,f,air,dir,born){
   e.vx+=dir.x*300*fs;e.vz+=dir.z*300*fs;
   e.grounded=false;e.coyote=0;e.y+=2;if(overlapSolid(e.x,e.y,e.z,e.w,e.h))e.y-=2;
   e.rocketJump=true;e.runJump=false;e.fallStart=e.y;e.rjFloat=RJ_FLOAT*fs;
-  damage(e,dmg,null,dir);
+  DMG_CAUSE={k:'rj'};damage(e,dmg,null,dir);
   if(TUT.on&&TUT.cfg&&TUT.cfg.onRJ&&e===player)TUT.cfg.onRJ(kind,dmg);
 }
 // direct rocket hit: the body comes apart

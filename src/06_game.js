@@ -46,7 +46,7 @@ function doRotate(key,kicker,stop){
   for(const e of chars)if(e.ai){e.ai.path=null;e.ai.kickGoal=null;e.ai.wander=null;}
   const piv=player&&player.alive?V(player.x,player.y+48,player.z):V(L/2,L/2,L/2);
   world.rot={t:0,dur:.8,axis:r.axis,a0:r.a0,pivot:piv,kicker};
-  world.rotCD=TUT.on?1:4;world.lastKicker=kicker;world.lastKickT=world.time;world.shake=14;world.flash=.5;world.turns++;world.timeScale=.35;
+  world.rotCD=TUT.on?1:4;world.lastKicker=kicker;world.lastKickT=world.time;world.lastTurnT=world.time;{const s=ST(kicker);if(s)s.turns++;}world.shake=14;world.flash=.5;world.turns++;world.timeScale=.35;
   sfx('rotate');
   for(let i=0;i<60;i++)addPart(kicker.x+(rnd()-.5)*40,kicker.y+10,kicker.z+(rnd()-.5)*40,(rnd()-.5)*500,rnd()*300,(rnd()-.5)*500,.8+rnd()*.6,rnd()<.5?[1,.25,.64]:[.16,.94,1],3,'spark');
   feed.unshift({t:3.5,text:`${kicker.name} ⟳ TURNED THE ARENA`,color:'#ff3fa4'});
@@ -427,7 +427,7 @@ function drawHUD(){
     if(r.team){c.fillStyle=r.col;c.textAlign='left';c.fillText(r.name,W-188,y);c.textAlign='right';c.fillText(String(r.score),W-20,y);return;}
     const q=r.q;c.fillStyle=q.color;c.textAlign='left';c.fillText((q===p?'▶ ':'  ')+(r.sub?' ':'')+q.name,W-188,y);c.textAlign='right';c.fillText(`${q.kills}  ${q.deaths}`,W-20,y);});
   }
-  drawFeed(c);drawSpree(c);
+  drawFeed(c);if(gameState!=="over")drawSpree(c);
   // crosshair
   const cx=W/2,cy=H/2,hm=p.hitMarker>0,sp=(p.weapon==='pistol'||p.weapon==='rifle')?4+p.recoil*4+spreadOf(p)/Math.tan(.6)*H/2*.8:6+p.recoil*4+(p.bloom||0)*260+(Math.hypot(p.vx,p.vz)>60?3:0); // pistol / rifle: drawn at the real spread
   drawCrosshair(c,p,cx,cy,sp,hm);
@@ -463,7 +463,7 @@ function drawHUD(){
   }
   if(TUT.on)tutHUD(c);
   if(paused&&!window.__shot){c.fillStyle='rgba(0,0,0,.55)';c.fillRect(0,0,W,H);} // (__shot: clean frames for store screenshots)
-  if(gameState==='over'&&winner){c.fillStyle='rgba(0,0,0,.6)';c.fillRect(0,0,W,H);c.font='bold 40px "Courier New",monospace';c.fillStyle=winner.color;c.fillText(!world.demo&&(winner===p||allied(winner,p))?(TUT.on?'YOU WIN':winner.team?'YOUR TEAM WINS THE ARENA':'YOU WIN THE ARENA'):`${winner.team?'TEAM '+sideName(winner):winner.name} WINS`,W/2,H/2-10);if(winner.team){c.font='15px "Courier New",monospace';c.fillText(sideName(winner).split('+').join('  ·  '),W/2,H/2+50);}c.font='16px "Courier New",monospace';c.fillStyle='#ccd';}
+  if(gameState==='over'&&winner){c.fillStyle='rgba(0,0,0,.6)';c.fillRect(0,0,W,H);c.font='bold 40px "Courier New",monospace';c.fillStyle=winner.color;c.fillText(!world.demo&&(winner===p||allied(winner,p))?(TUT.on?'YOU WIN':winner.team?'YOUR TEAM WINS THE ARENA':'YOU WIN THE ARENA'):`${winner.team?'TEAM '+sideName(winner):winner.name} WINS`,W/2,endOptsOn()?H*.08+30:H/2-10);if(winner.team){c.font='15px "Courier New",monospace';c.fillText(sideName(winner).split('+').join('  ·  '),W/2,endOptsOn()?H*.08+52:H/2+50);}c.font='16px "Courier New",monospace';c.fillStyle='#ccd';}
   if(world.flash>0){c.fillStyle=`rgba(255,63,164,${world.flash*.3})`;c.fillRect(0,0,W,H);}
 }
 

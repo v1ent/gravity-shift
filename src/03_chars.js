@@ -358,7 +358,7 @@ function updateChar(e,dt){
       e.land=clamp(imp/900,.15,1);e.poseBlend=Math.max(e.poseBlend,.4);
       if(imp>300){sfx('land',e);for(let i=0;i<8;i++)addPart(e.x+(rnd()-.5)*20,e.y+2,e.z+(rnd()-.5)*20,(rnd()-.5)*200,rnd()*60,(rnd()-.5)*200,.4,[.48,.52,.63],5,'dust');}
       const fell=e.fallStart!==undefined?e.fallStart-e.y:0;
-      if(imp>=MAXFALL-5&&fell>(e.rocketJump?16:11)*T){const kk=world.time-world.lastKickT<5?world.lastKicker:null;damage(e,Math.min(50,(fell-11*T)/T*5+15),kk,V(0,-1,0));}
+      if(imp>=MAXFALL-5&&fell>(e.rocketJump?16:11)*T){const kk=world.time-world.lastKickT<5?world.lastKicker:null;DMG_CAUSE={k:'fall'};damage(e,Math.min(50,(fell-11*T)/T*5+15),kk,V(0,-1,0));}
       const limit=e.rocketJump?HARD_FALL*1.6:HARD_FALL;
       // after an arena turn: land crouched, hands to the floor, still facing the same way (not on your back looking at the camera)
       if(e.alive&&e.freeFall&&e.turnFall&&fell>4*T&&imp>300&&typeof FLAT_DUR!=='undefined'&&SKN.clips&&SKN.clips.fall_flat)flatFall(e,fell);
@@ -606,7 +606,7 @@ function meleeHit(e,fw,reach,height,already){
   for(const o of chars){
     if(o===e||!o.alive||(already&&already.has(o)))continue;
     if(Math.abs(o.x-cx)<rr+o.w/2&&Math.abs(o.z-cz)<rr+o.w/2&&o.y<e.y+height&&o.y+o.h>e.y){
-      if(already)already.add(o);damage(o,KICK_DMG,e,fw);hit=true;if(!o.alive)continue;
+      if(already)already.add(o);ST(e).kicks++;DMG_CAUSE={k:'kick'};damage(o,KICK_DMG,e,fw);hit=true;if(!o.alive)continue;
       knockBack(o,V(fw.x*KICK_PUSH,380,fw.z*KICK_PUSH),true);
     }
   }
