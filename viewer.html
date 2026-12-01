@@ -2775,7 +2775,7 @@ function sfx(kind,at){
 
 // ---------- damage ----------
 function damage(e,amt,src,dir){
-  if(!e.alive||e.invuln>0||amt<=0)return;
+  if(!e.alive||e.invuln>0||amt<=0||gameState==='over')return; // (nobody gets hurt once the match is decided)
   if(TUT.on&&TUT.cfg&&TUT.cfg.noDeath&&e===player)amt=Math.min(amt,e.hp-1);
   e.hp-=amt;e.flinch=1;reveal(e);
   if(e===player&&!world.demo&&world.time-(e.hurtSndT||-9)>.3){e.hurtSndT=world.time;sfx('hurt');}
@@ -5007,6 +5007,8 @@ function frame(now){
   if(gameState!=='menu'&&!paused){
     if(world.rot){world.rot.t+=dt;if(world.rot.t>=world.rot.dur)world.rot=null;}
     world.timeScale+=((world.rot?.35:1)-world.timeScale)*Math.min(1,dt*6);
+    // match over: a short slow-motion into a freeze-frame, so nobody keeps fighting behind the end-of-match menu
+    if(gameState==='over'&&!world.demo){world.overT=(world.overT||0)+dt;world.timeScale=Math.min(world.timeScale,Math.max(0,1-world.overT/.7)**2);}else world.overT=0;
     world.flash=Math.max(0,world.flash-dt*1.5);world.shake=Math.max(0,world.shake-dt*30);
     for(const f of feed)f.t-=dt;while(feed.length&&feed[feed.length-1].t<=0)feed.pop();
     const sdt=dt*world.timeScale*SETTINGS.speed/100;acc+=sdt;let first=true,n=0; // Options > game speed slows the whole simulation and the animations

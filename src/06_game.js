@@ -591,6 +591,8 @@ function frame(now){
   if(gameState!=='menu'&&!paused){
     if(world.rot){world.rot.t+=dt;if(world.rot.t>=world.rot.dur)world.rot=null;}
     world.timeScale+=((world.rot?.35:1)-world.timeScale)*Math.min(1,dt*6);
+    // match over: a short slow-motion into a freeze-frame, so nobody keeps fighting behind the end-of-match menu
+    if(gameState==='over'&&!world.demo){world.overT=(world.overT||0)+dt;world.timeScale=Math.min(world.timeScale,Math.max(0,1-world.overT/.7)**2);}else world.overT=0;
     world.flash=Math.max(0,world.flash-dt*1.5);world.shake=Math.max(0,world.shake-dt*30);
     for(const f of feed)f.t-=dt;while(feed.length&&feed[feed.length-1].t<=0)feed.pop();
     const sdt=dt*world.timeScale*SETTINGS.speed/100;acc+=sdt;let first=true,n=0; // Options > game speed slows the whole simulation and the animations

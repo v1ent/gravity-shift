@@ -189,7 +189,7 @@ function sfx(kind,at){
 
 // ---------- damage ----------
 function damage(e,amt,src,dir){
-  if(!e.alive||e.invuln>0||amt<=0)return;
+  if(!e.alive||e.invuln>0||amt<=0||gameState==='over')return; // (nobody gets hurt once the match is decided)
   if(TUT.on&&TUT.cfg&&TUT.cfg.noDeath&&e===player)amt=Math.min(amt,e.hp-1);
   e.hp-=amt;e.flinch=1;reveal(e);
   if(e===player&&!world.demo&&world.time-(e.hurtSndT||-9)>.3){e.hurtSndT=world.time;sfx('hurt');}
