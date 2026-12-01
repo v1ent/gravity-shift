@@ -110,6 +110,8 @@ function sfxSample(kind,at){
     case 'swap':return playS('weapon_swap',at,{vol:me?.5:.55,range:700,jit:.05});
     case 'pzap':return playS('spark',at,{vol:.5,range:1000,jit:.08});                  // a shot into a gravity panel
     case 'gibs':return playS('gibs',at,{vol:.75,range:1300,jit:.06});
+    case 'hit':return playS('hit_marker',null,{vol:.5,jit:.05});                      // your shot hit a fighter
+    case 'pup':return playS('grid_up',null,{vol:.85,jit:.02});                        // the gravity grid back online
     case 'fire':return playS('box_fire',at,{vol:.5,range:1100,jit:.05});              // the fire a barrel leaves behind
     // reloads: the recording plays as the reload starts; the clicks at the end (and per shotgun shell) are then left out
     // pistol / rifle: the whole reload plays as it starts (an automatic reload starts with the last shot: wait for it to ring out);
