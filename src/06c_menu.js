@@ -36,7 +36,6 @@ function wireMenu(){
   $('pname').value=SETTINGS.name||'';
   $('pname').oninput=()=>{SETTINGS.name=$('pname').value.slice(0,12);saveSettings();};
   $('tutbtn').onclick=()=>{wakeAudio();openTutMenu();};
-  $('demo').onclick=startDemo;
   $('exitbtn').onclick=()=>{musicStop();showMenu('pgBye');try{window.close();}catch(e){}};
   // options
   const opts=(el,list,get,set)=>{const draw=()=>{el.innerHTML='';for(const [v,label] of list){const b=document.createElement('button');b.className='opt'+(get()===v?' on':'');b.textContent=label;b.onclick=()=>{set(v);saveSettings();draw();};el.appendChild(b);}};draw();};
@@ -51,7 +50,7 @@ function wireMenu(){
     $('asdesc').textContent=pad?'slows the look on a target, tracks and pulls toward it · RB snaps on':'gamepad only — switch Controls to Gamepad to use it';};
   opts($('ctlmode'),[['mouse','MOUSE + KEYBOARD'],['gamepad','GAMEPAD']],()=>SETTINGS.input,v=>{
     SETTINGS.input=v;if(v==='gamepad'&&!SETTINGS.padSeen){SETTINGS.padSeen=true;SETTINGS.assist=true;SETTINGS.assistStr=50;$('asSl').value=50;}drawAssist();});
-  opts($('boomopt'),[['voxel','VOXEL'],['plasma','PLASMA'],['toon','TOON'],['sharp','SHARP'],['classic','CLASSIC']],()=>SETTINGS.boom,v=>{SETTINGS.boom=v;});
+  opts($('boomopt'),[['classic','CLASSIC'],['voxel','VOXEL']],()=>SETTINGS.boom,v=>{SETTINGS.boom=v;});
   opts($('styleopt'),[['lines','LINES'],['solid','SOLID'],['shiny','SHINY'],['ink','INK'],['inkShiny','INK GLOSS']],()=>SETTINGS.charStyle,v=>{SETTINGS.charStyle=v;});
   opts($('fpsopt'),[[false,'OFF'],[true,'ON']],()=>SETTINGS.fps,v=>{SETTINGS.fps=v;});
   const slider=(id,vid,key,fmt,after)=>{const sl=$(id),vv=$(vid);sl.value=SETTINGS[key];vv.textContent=fmt(SETTINGS[key]);
