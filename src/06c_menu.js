@@ -53,6 +53,7 @@ function wireMenu(){
   opts($('boomopt'),[['classic','CLASSIC'],['voxel','VOXEL']],()=>SETTINGS.boom,v=>{SETTINGS.boom=v;});
   opts($('styleopt'),[['lines','LINES'],['solid','SOLID'],['shiny','SHINY'],['ink','INK'],['inkShiny','INK GLOSS']],()=>SETTINGS.charStyle,v=>{SETTINGS.charStyle=v;});
   opts($('fpsopt'),[[false,'OFF'],[true,'ON']],()=>SETTINGS.fps,v=>{SETTINGS.fps=v;});
+  opts($('invopt'),[[false,'OFF'],[true,'ON']],()=>SETTINGS.invertY,v=>{SETTINGS.invertY=v;});
   const slider=(id,vid,key,fmt,after)=>{const sl=$(id),vv=$(vid);sl.value=SETTINGS[key];vv.textContent=fmt(SETTINGS[key]);
     sl.oninput=()=>{SETTINGS[key]=+sl.value;vv.textContent=fmt(+sl.value);saveSettings();if(after)after();};};
   slider('spdSl','spdV','speed',v=>v+'%'+(v===100?' (original)':''));
