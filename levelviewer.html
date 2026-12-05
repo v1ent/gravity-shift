@@ -6765,6 +6765,8 @@ if(R.ok)loadModel().then(()=>{if(SKN.ready)return loadAnims();}).catch(e=>consol
 window.VIEWER=true;window.__noHud=true; // (the game's HUD needs a fighter; the viewer has none)
 const LV={shell:true,look:'hold',seed:'',yaw:.6,pitch:-.25,pos:null,speed:420,keys:{},locked:false,drag:null,furniture:true,turns:0,hist:[]};
 const LQ=id=>document.getElementById(id);
+// the viewer is silent: the game's audio start-up (on the first click / key) is switched off here
+initAudio=function(){};wakeAudio=function(){};musicStart=function(){};audioRebuild=function(){};
 
 // the game only ever turns around x and z (that is all gravity needs); the viewer adds the turns around y
 ROT['+y']={vox:(i,j,k)=>[k,j,N-1-i],pt:(x,y,z)=>[z,y,L-x],vec:(x,y,z)=>[z,y,-x],axis:V(0,1,0),a0:-Math.PI/2};
@@ -6829,6 +6831,7 @@ function viewerFrame(dt){
   world.time+=dt;
   if(world.rot){world.rot.t+=dt;if(world.rot.t>=world.rot.dur)world.rot=null;}
   // free-flying camera: WASD, Space / C (or E / Q) up and down, Shift = fast, Alt = slow
+  lvEdgeTurn(dt);
   const k=LV.keys,sp=LV.speed*(k.shift?3:1)*(k.alt?.25:1)*dt;
   const cp=Math.cos(LV.pitch),fw=V(Math.sin(LV.yaw)*cp,Math.sin(LV.pitch),Math.cos(LV.yaw)*cp),rt=V(-Math.cos(LV.yaw),0,Math.sin(LV.yaw));
   let m=V(0,0,0);
@@ -6840,6 +6843,17 @@ function viewerFrame(dt){
   render();
   props=keep;
   if((LV.fr=(LV.fr||0)+1)%10===0)lvInfo();
+}
+
+// without mouse capture (some embedded previews block it) the cursor stops at the screen edge:
+// while looking, holding the cursor near the edge of the view keeps turning that way
+function lvEdgeTurn(dt){
+  if(LV.locked||!LV.mx||!(LV.drag||LV.look==='always'))return;
+  const x0=280,w=innerWidth-x0,h=innerHeight,ex=Math.min(80,w*.08),ey=Math.min(60,h*.08);
+  const fx=LV.mx<x0+ex?-(x0+ex-LV.mx)/ex:LV.mx>innerWidth-ex?(LV.mx-innerWidth+ex)/ex:0;
+  const fy=LV.my<ey?-(ey-LV.my)/ey:LV.my>h-ey?(LV.my-h+ey)/ey:0;
+  if(LV.mx<x0)return;
+  LV.yaw-=clamp(fx,-1,1)*2.2*dt;LV.pitch=clamp(LV.pitch-clamp(fy,-1,1)*1.4*dt,-1.55,1.55);
 }
 
 // ---------- info panel ----------
@@ -6860,11 +6874,14 @@ function lvInfo(){
   const cv=document.getElementById('c');
   const look=(dx,dy)=>{LV.yaw-=dx*.0028;LV.pitch=clamp(LV.pitch-dy*.0028,-1.55,1.55);};
   // the cursor is captured (pointer lock) while looking, so turning never stops at the edge of the screen
-  const lock=()=>{if(document.pointerLockElement===cv||!cv.requestPointerLock)return;try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}catch(e){}};
+  const lock=()=>{if(document.pointerLockElement===cv||!cv.requestPointerLock)return;try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{LV.noLock=true;lvHint();});}catch(e){LV.noLock=true;lvHint();}};
   const unlock=()=>{if(document.pointerLockElement===cv)document.exitPointerLock();};
   window.lvLock=lock;window.lvUnlock=unlock;
-  document.addEventListener('pointerlockchange',()=>{LV.locked=document.pointerLockElement===cv;lvHint();});
-  addEventListener('mousemove',e=>{if(LV.locked||LV.drag)look(e.movementX,e.movementY);});
+  document.addEventListener('pointerlockchange',()=>{LV.locked=document.pointerLockElement===cv;LV.keys={};lvHint();});
+  addEventListener('mousemove',e=>{LV.mx=e.clientX;LV.my=e.clientY;
+    if(Math.abs(e.movementX)>250||Math.abs(e.movementY)>250)return; // (browsers sometimes send one huge jump right after capture)
+    if(LV.locked||LV.drag||(LV.look==='always'&&e.clientX>280))look(e.movementX,e.movementY);});
+  document.addEventListener('pointerlockerror',()=>{LV.noLock=true;lvHint();});
   // HOLD mode: look while a mouse button is held on the view; ALWAYS mode: click the view once, the mouse always looks (Esc frees it)
   cv.addEventListener('mousedown',e=>{e.preventDefault();if(LV.look==='hold'){LV.drag=true;lock();}else lock();});
   addEventListener('mouseup',()=>{if(LV.drag){LV.drag=false;if(LV.look==='hold')unlock();}});
@@ -6873,7 +6890,7 @@ function lvInfo(){
   const typing=()=>document.activeElement&&document.activeElement.tagName==='INPUT';
   addEventListener('keydown',e=>{
     if(typing()){if(e.key==='Enter'){lvLoad(LQ('lvseed').value);LQ('lvseed').blur();}return;}
-    const k=e.key.toLowerCase();LV.keys[k]=true;LV.keys.shift=e.shiftKey;LV.keys.alt=e.altKey;
+    const k=lvKey(e);LV.keys[k]=true;LV.keys.shift=e.shiftKey;LV.keys.alt=e.altKey;
     const turns={'1':'+x','2':'-x','3':'+y','4':'-y','5':'+z','6':'-z'};
     if(turns[k]&&!e.repeat)lvTurn(turns[k]);
     if(k==='r'&&!e.repeat)lvLoad(LV.seed);
@@ -6883,9 +6900,14 @@ function lvInfo(){
     if(k==='m'&&!e.repeat)lvLook();
     if([' ','alt','tab'].includes(k))e.preventDefault();
   });
-  addEventListener('keyup',e=>{LV.keys[e.key.toLowerCase()]=false;LV.keys.shift=e.shiftKey;LV.keys.alt=e.altKey;});
-  addEventListener('blur',()=>{LV.keys={};LV.drag=false;});
+  addEventListener('keyup',e=>{LV.keys[lvKey(e)]=false;LV.keys.shift=e.shiftKey;LV.keys.alt=e.altKey;});
+  // a key released while the page wasn't listening would keep the camera flying: forget all keys whenever focus goes
+  const forget=()=>{LV.keys={};LV.drag=false;};
+  addEventListener('blur',forget);document.addEventListener('visibilitychange',forget);document.addEventListener('focusout',forget);
+  document.documentElement.addEventListener('mouseleave',()=>{if(!LV.locked)LV.keys={};});
   // panel
+  // panel buttons don't keep keyboard focus (Space would press them again)
+  LQ('lvpanel').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b)b.blur();});
   LQ('lvgo').onclick=()=>lvLoad(LQ('lvseed').value);
   LQ('lvrand').onclick=()=>lvLoad('');
   LQ('lvreset').onclick=()=>lvLoad(LV.seed);
@@ -6895,9 +6917,12 @@ function lvInfo(){
   LQ('lvshell').onclick=()=>lvShell();
   LQ('lvlook').onclick=()=>lvLook();
 })();
+// keys by physical position (Shift / Alt / layouts can't change them, so a key-up always matches its key-down)
+function lvKey(e){const c=e.code||'';if(c.startsWith('Key'))return c.slice(3).toLowerCase();if(c.startsWith('Digit'))return c.slice(5);if(c==='Space')return ' ';return (e.key||'').toLowerCase();}
 function lvShell(){LV.shell=!LV.shell;lvBuild();lvSync();}
 function lvLook(){LV.look=LV.look==='hold'?'always':'hold';lvSync();if(LV.look==='always')lvLock();else lvUnlock();}
 function lvHint(){const h=LQ('lvhint');if(!h)return;
+  if(LV.noLock&&!LV.locked){h.textContent='mouse capture is blocked here · hold the cursor at the edge of the view to keep turning (open in its own browser tab for full mouse look)';h.style.display='';return;}
   h.textContent=LV.look==='always'?(LV.locked?'mouse look ON · Esc frees the cursor':'click the view for mouse look · WASD to fly'):'hold a mouse button on the view to look · WASD to fly';
   h.style.display=LV.locked&&LV.look==='hold'?'none':'';}
 function lvSync(){
