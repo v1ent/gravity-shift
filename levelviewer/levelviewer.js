@@ -3,12 +3,28 @@
 // shows exactly the arena the game generates: blocks, panels, machinery, decals, furniture and pickups.
 // Free-flying camera (no collision) and 90° turns of the whole arena around any axis.
 window.VIEWER=true;window.__noHud=true; // (the game's HUD needs a fighter; the viewer has none)
-const LV={seed:'',yaw:.6,pitch:-.25,pos:null,speed:420,keys:{},locked:false,drag:null,furniture:true,turns:0,hist:[]};
+const LV={shell:true,look:'hold',seed:'',yaw:.6,pitch:-.25,pos:null,speed:420,keys:{},locked:false,drag:null,furniture:true,turns:0,hist:[]};
 const LQ=id=>document.getElementById(id);
 
 // the game only ever turns around x and z (that is all gravity needs); the viewer adds the turns around y
 ROT['+y']={vox:(i,j,k)=>[k,j,N-1-i],pt:(x,y,z)=>[z,y,L-x],vec:(x,y,z)=>[z,y,-x],axis:V(0,1,0),a0:-Math.PI/2};
 ROT['-y']={vox:(i,j,k)=>[N-1-k,j,i],pt:(x,y,z)=>[L-z,y,x],vec:(x,y,z)=>[-z,y,x],axis:V(0,1,0),a0:Math.PI/2};
+
+// ---------- level + decoration meshes, with or without the outer shell ----------
+// the shell is the boundary layer of blocks; hiding it keeps the panels set into it (and their live / dormant look)
+function lvOnShell(i,j,k){return i===0||j===0||k===0||i===N-1||j===N-1||k===N-1;}
+function lvBuild(){
+  if(LV.shell){buildLevelMesh();buildDecoMesh();return;}
+  const g0=grid.slice();
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++)for(let k=0;k<N;k++)if(lvOnShell(i,j,k)&&grid[gi(i,j,k)]!==2)grid[gi(i,j,k)]=0;
+  buildLevelMesh();grid.set(g0);
+  // decoration and decals fixed to the shell's inner face go with it
+  const on=(lo,hi)=>lo<=T+1||hi>=L-T-1;
+  const keepD=deco,keepC=decals;
+  deco=deco.filter(d=>{const h=[d.s[0]/2,d.s[1]/2,d.s[2]/2];return !(on(d.c.x-h[0],d.c.x+h[0])||on(d.c.y-h[1],d.c.y+h[1])||on(d.c.z-h[2],d.c.z+h[2]));});
+  decals=decals.filter(d=>!(on(d.c.x,d.c.x)||on(d.c.y,d.c.y)||on(d.c.z,d.c.z)));
+  buildDecoMesh();deco=keepD;decals=keepC;
+}
 
 // ---------- load a level ----------
 function lvLoad(seed){
@@ -16,6 +32,7 @@ function lvLoad(seed){
   newMatch(seed);
   gameState='viewer';paused=false;chars=[];player=null;spiders=[];bullets=[];rockets=[];parts=[];dolls=[];corpses=[];gibs=[];drones=[];feed=[];hardFX=[];
   world.rot=null;world.xflash=null;world.shake=0;world.flash=0;world.panelOff=0;
+  if(!LV.shell)lvBuild();
   LV.seed=world.seedLabel;LV.turns=0;LV.hist=[];
   // start in a corner, high up, looking across the arena
   LV.pos=lvStartSpot();LV.yaw=Math.atan2(L/2-LV.pos.x,L/2-LV.pos.z);LV.pitch=-.42;
@@ -35,7 +52,7 @@ function lvStartSpot(){
 function lvTurn(key){
   if(world.rot)return;
   const r=ROT[key];
-  rotateGridOnly(key);rotateDeco(key);buildLevelMesh();buildDecoMesh();
+  rotateGridOnly(key);rotateDeco(key);lvBuild();
   const P=(x,y,z)=>{const q=r.pt(x,y,z);return V(q[0],q[1],q[2]);},Vv=(x,y,z)=>{const q=r.vec(x,y,z);return V(q[0],q[1],q[2]);};
   const ex=[Vv(1,0,0),Vv(0,1,0),Vv(0,0,1)].map(v=>V(Math.round(v.x),Math.round(v.y),Math.round(v.z))),qr=qFromR(ex);
   for(const b of props){if(b.dead)continue;const c=P(b.x,b.y+b.h/2,b.z);
@@ -82,12 +99,16 @@ function lvInfo(){
 (function(){
   const cv=document.getElementById('c');
   const look=(dx,dy)=>{LV.yaw-=dx*.0028;LV.pitch=clamp(LV.pitch-dy*.0028,-1.55,1.55);};
-  cv.addEventListener('click',()=>{if(!LV.locked&&cv.requestPointerLock)cv.requestPointerLock();});
-  document.addEventListener('pointerlockchange',()=>{LV.locked=document.pointerLockElement===cv;LQ('lvhint').style.display=LV.locked?'none':'';});
-  addEventListener('mousemove',e=>{if(LV.locked)look(e.movementX,e.movementY);else if(LV.drag)look(e.movementX,e.movementY);});
-  cv.addEventListener('mousedown',e=>{if(e.button===2){LV.drag=true;e.preventDefault();}});
-  addEventListener('mouseup',()=>{LV.drag=false;});
-  cv.addEventListener('contextmenu',e=>e.preventDefault());
+  // the cursor is captured (pointer lock) while looking, so turning never stops at the edge of the screen
+  const lock=()=>{if(document.pointerLockElement===cv||!cv.requestPointerLock)return;try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}catch(e){}};
+  const unlock=()=>{if(document.pointerLockElement===cv)document.exitPointerLock();};
+  window.lvLock=lock;window.lvUnlock=unlock;
+  document.addEventListener('pointerlockchange',()=>{LV.locked=document.pointerLockElement===cv;lvHint();});
+  addEventListener('mousemove',e=>{if(LV.locked||LV.drag)look(e.movementX,e.movementY);});
+  // HOLD mode: look while a mouse button is held on the view; ALWAYS mode: click the view once, the mouse always looks (Esc frees it)
+  cv.addEventListener('mousedown',e=>{e.preventDefault();if(LV.look==='hold'){LV.drag=true;lock();}else lock();});
+  addEventListener('mouseup',()=>{if(LV.drag){LV.drag=false;if(LV.look==='hold')unlock();}});
+  addEventListener('contextmenu',e=>{if(e.target===cv||LV.locked)e.preventDefault();});
   addEventListener('wheel',e=>{if(e.target===cv||LV.locked){LV.speed=clamp(LV.speed*(e.deltaY<0?1.15:1/1.15),60,3000);lvInfo();e.preventDefault();}},{passive:false});
   const typing=()=>document.activeElement&&document.activeElement.tagName==='INPUT';
   addEventListener('keydown',e=>{
@@ -98,10 +119,12 @@ function lvInfo(){
     if(k==='r'&&!e.repeat)lvLoad(LV.seed);
     if(k==='n'&&!e.repeat)lvLoad('');
     if(k==='f'&&!e.repeat){LV.furniture=!LV.furniture;lvSync();}
+    if(k==='o'&&!e.repeat)lvShell();
+    if(k==='m'&&!e.repeat)lvLook();
     if([' ','alt','tab'].includes(k))e.preventDefault();
   });
   addEventListener('keyup',e=>{LV.keys[e.key.toLowerCase()]=false;LV.keys.shift=e.shiftKey;LV.keys.alt=e.altKey;});
-  addEventListener('blur',()=>{LV.keys={};});
+  addEventListener('blur',()=>{LV.keys={};LV.drag=false;});
   // panel
   LQ('lvgo').onclick=()=>lvLoad(LQ('lvseed').value);
   LQ('lvrand').onclick=()=>lvLoad('');
@@ -109,8 +132,20 @@ function lvInfo(){
   for(const b of document.querySelectorAll('#lvarenas button'))b.onclick=()=>lvLoad(FIXED_ARENAS[+b.dataset.i]);
   for(const b of document.querySelectorAll('#lvturns button'))b.onclick=()=>lvTurn(b.dataset.k);
   LQ('lvfurn').onclick=()=>{LV.furniture=!LV.furniture;lvSync();};
+  LQ('lvshell').onclick=()=>lvShell();
+  LQ('lvlook').onclick=()=>lvLook();
 })();
-function lvSync(){LQ('lvfurn').textContent='FURNITURE: '+(LV.furniture?'ON':'OFF');LQ('lvfurn').classList.toggle('on',LV.furniture);}
+function lvShell(){LV.shell=!LV.shell;lvBuild();lvSync();}
+function lvLook(){LV.look=LV.look==='hold'?'always':'hold';lvSync();if(LV.look==='always')lvLock();else lvUnlock();}
+function lvHint(){const h=LQ('lvhint');if(!h)return;
+  h.textContent=LV.look==='always'?(LV.locked?'mouse look ON · Esc frees the cursor':'click the view for mouse look · WASD to fly'):'hold a mouse button on the view to look · WASD to fly';
+  h.style.display=LV.locked&&LV.look==='hold'?'none':'';}
+function lvSync(){
+  LQ('lvfurn').textContent='FURNITURE: '+(LV.furniture?'ON':'OFF');LQ('lvfurn').classList.toggle('on',LV.furniture);
+  LQ('lvshell').textContent='OUTER WALL: '+(LV.shell?'ON':'OFF');LQ('lvshell').classList.toggle('on',LV.shell);
+  LQ('lvlook').textContent='MOUSE LOOK: '+(LV.look==='always'?'ALWAYS':'HOLD BUTTON');LQ('lvlook').classList.toggle('on',LV.look==='always');
+  lvHint();
+}
 
 // start on a seed from the address (levelviewer.html#12345), or a random one
 (function wait(){if(!R||!R.ok||typeof newMatch!=='function'){setTimeout(wait,50);return;}

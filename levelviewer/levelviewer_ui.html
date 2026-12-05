@@ -10,6 +10,7 @@
 #lvpanel input{font:inherit;background:#05060c;color:#fff;border:1px solid #29f0ff66;padding:5px 8px;width:110px}
 #lvturns{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}
 #lvturns button small{color:#7f8fa8}
+#lvpanel small.k{color:#7f8fa8;align-self:center}
 #lvinfo{margin:6px 14px;color:#9fb3c8;line-height:1.55}#lvinfo b{color:#fff}
 #lvkeys{margin:6px 14px 14px;color:#7f8fa8;font-size:11px;line-height:1.6}#lvkeys b{color:#cfe8ff;font-weight:normal}
 #lvhint{position:fixed;left:calc(50% + 140px);top:16px;transform:translateX(-50%);z-index:20;background:rgba(6,8,18,.85);border:1px solid #29f0ff55;color:#cfe8ff;font:12px "Courier New",monospace;padding:6px 12px;pointer-events:none}
@@ -25,16 +26,21 @@
 <button data-k="+y">+Y <small>(3)</small></button><button data-k="-y">−Y <small>(4)</small></button>
 <button data-k="+z">+Z <small>(5)</small></button><button data-k="-z">−Z <small>(6)</small></button>
 </div>
-<div class="row"><button id="lvreset">RESET (R)</button><button id="lvfurn" class="on">FURNITURE: ON</button></div>
+<div class="row"><button id="lvreset">RESET (R)</button></div>
+<div class="hd">SHOW</div>
+<div class="row"><button id="lvshell" class="on">OUTER WALL: ON</button><small class="k">(O)</small></div>
+<div class="row"><button id="lvfurn" class="on">FURNITURE: ON</button><small class="k">(F)</small></div>
+<div class="hd">MOUSE</div>
+<div class="row"><button id="lvlook">MOUSE LOOK: HOLD BUTTON</button><small class="k">(M)</small></div>
 <div class="hd">INFO</div>
 <div id="lvinfo"></div>
 <div class="hd">CONTROLS</div>
 <div id="lvkeys">
-<b>click</b> the view: mouse look (Esc to release)<br>
-<b>right-drag</b>: look without capturing the mouse<br>
+<b>hold a mouse button</b> on the view: look around<br>
+<b>MOUSE LOOK: ALWAYS</b> (M): the mouse always turns the camera; Esc frees the cursor, a click on the view takes it back<br>
 <b>W A S D</b>: fly · <b>Space / E</b> up · <b>C / Q</b> down<br>
 <b>Shift</b> fast · <b>Alt</b> slow · <b>wheel</b> fly speed<br>
-<b>1–6</b>: turn the arena · <b>R</b> reset · <b>N</b> new random seed · <b>F</b> furniture<br>
+<b>1–6</b>: turn the arena · <b>R</b> reset · <b>N</b> new random seed · <b>O</b> outer wall · <b>F</b> furniture<br>
 Seed in the address: <b>levelviewer.html#82532</b><br>
 The camera flies through walls; the turns use the game's own rotation code, and the y turns are viewer-only (the game never turns around y).
 </div>
